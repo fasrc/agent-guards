@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "env": {
+    "DISABLE_TELEMETRY": "1",
+    "DISABLE_ERROR_REPORTING": "1",
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+    "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1"
+  },
+  "permissions": {
+    "disableBypassPermissionsMode": "disable"
+  },
+  "allowedMcpServers": [],
+  "deniedMcpServers": [
+    {
+      "serverName": "filesystem"
+    },
+    {
+      "serverName": "shell"
+    },
+    {
+      "serverName": "puppeteer"
+    }
+  ],
+  "allowManagedMcpServersOnly": true,
+  "theme": "auto",
+  "mcpServers": {}
+}

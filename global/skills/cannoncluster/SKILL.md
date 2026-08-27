@@ -1,0 +1,324 @@
+---
+name: cannoncluster
+description: How to work productively on the FAS RC Cannon cluster at Harvard. Covers SLURM job submission and partition selection (salloc/sbatch/srun), Lustre filesystem and quota awareness (/n/home, /n/holylfs*, /n/netscratch), the login-vs-compute distinction, common cluster gotchas (default 100 MB mem, mandatory `-t`, requeue partitions, PYTHONPATH leaks), disconnect-resilient long-running jobs, module loading, and git/GitHub workflows on the cluster. Use this skill whenever the user is working with any SLURM commands, FAS RC / Cannon paths, `module load` / Lmod, allocation requests, or running anything heavier than light editing — even if they don't explicitly mention "Cannon" or "FAS RC."
+---
+
+# Working on the FAS RC Cannon cluster
+
+You're helping a user on FAS RC Cannon, Harvard's general-purpose
+research cluster. The hard rules to internalize: **never run real
+work on a login node**, **always know your filesystem quotas before
+writing**, and **assume nothing about defaults** — Cannon's defaults
+are minimal and will silently fail jobs.
+
+This skill is action-oriented: jump to the section that matches the
+task. Bundled scripts are in `scripts/`, deeper reference material in
+`references/`.
+
+## Where am I? (always do this first)
+
+Before suggesting any heavy work, get oriented:
+
+```bash
+hostname                                    # *login* = login node
+echo "JOB=$SLURM_JOB_ID  CPUS=$SLURM_CPUS_ON_NODE"   # set → in alloc
+id -Gn $USER                                # group memberships
+spart                                       # partitions you can use
+```
+
+If `hostname` matches `*login*` and there's no `$SLURM_JOB_ID`, you're
+on a **login node** — fine for editing, git, `module avail`, small
+Python imports, but never for sustained CPU work or anything multi-core.
+Move to compute via `salloc` or `sbatch` before doing real work.
+
+**FASSE check**: if `id -Gn $USER` includes `fasse_users`, the account
+also has access to FASSE — a physically separate Level-3 cluster for
+sensitive data (see https://docs.rc.fas.harvard.edu/kb/fasse/). If
+`hostname` ever indicates a FASSE node, treat it as a different
+environment: don't assume this skill's Cannon defaults (partitions,
+general internet egress) carry over unmodified, and never move data
+between FASSE and Cannon. If the account isn't in `fasse_users`, none
+of this applies — skip it.
+
+## Choosing how to launch a job
+
+| Situation | Use |
+|---|---|
+| Quick interactive work, debugging, short sims  | `salloc` (dies after ~1 hr idle) |
+| Long-running but interactive (Jupyter, tmux)   | OOD Remote Desktop ([rcood.rc.fas.harvard.edu](https://rcood.rc.fas.harvard.edu), needs FASRC VPN) |
+| Batch / fire-and-forget                        | `sbatch` |
+| Many parameter variants                        | `sbatch --array=1-N` |
+
+### `salloc` patterns
+
+```bash
+# CPU debug
+salloc -p test -c 4 --mem=16G -t 2:00:00
+
+# CPU production (sapphire is MPI-friendly, big-mem)
+salloc -p sapphire -c 16 --mem=64G -t 8:00:00
+
+# GPU (always pass the time, always set memory)
+salloc -p gpu --gpus=1 -c 16 --mem=120G -t 4:00:00
+```
+
+### Choosing a partition
+
+If the user has a privileged partition available (visible in `spart`),
+prefer it — less queue contention, often newer hardware. Otherwise see
+[`references/partitions.md`](references/partitions.md) for the public
+partition decision tree (common ones: `sapphire`, `shared`, `gpu`,
+`gpu_h200`, `gpu_test`, `test`, `serial_requeue`, `gpu_requeue`).
+
+### `sbatch` boilerplate
+
+The reliable starting template — fill in and modify, never start blank:
+
+```bash
+#!/bin/bash
+#SBATCH -J jobname
+#SBATCH -p PARTITION                # never default — see references/partitions.md
+#SBATCH -c 16
+#SBATCH --mem=120G                  # default is 100 MB; jobs WILL die without this
+#SBATCH --gpus=1                    # remove if CPU-only
+#SBATCH -t 1-00:00:00               # D-HH:MM:SS — MANDATORY, no default
+#SBATCH -o logs/slurm-%j.out
+#SBATCH -e logs/slurm-%j.err
+#SBATCH --open-mode=append          # safe under requeue partitions
+#SBATCH --mail-type=END,FAIL
+
+module load python/3.10.9-fasrc01
+export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
+
+python myscript.py ...
+```
+
+A ready-to-edit copy lives at [`templates/job.sbatch`](templates/job.sbatch).
+For GPU specifics (specific A100 80 GB, MIG, multi-GPU) see
+[`references/partitions.md`](references/partitions.md).
+
+## Filesystems — where to write what
+
+Cannon mounts several Lustre tiers with **different retention and
+quota policies**, and the wrong choice causes either lost work or
+group-wide quota lockouts. The decisions:
+
+| Where | When |
+|---|---|
+| `~/` (home, ~100 GiB)                   | Code, dotfiles, venvs, small notebooks. Backed up daily. |
+| `/n/holylabs/<lab>/`                    | Permanent small group tier (4 TiB total). For curated reference data. |
+| `/n/holylfs06/LABS/<lab>/`              | Group's main Lustre. Permanent, no backup. **Check quota before writing.** |
+| **`/n/netscratch/<lab>/`**              | **Default for new derived data.** 50 TiB, no backup, **90-day sliding purge** of idle files. |
+| `/scratch` (per-node)                   | Per-job fast local scratch. Wiped between jobs. |
+| `$TMPDIR`                               | Per-job temp, auto-cleaned. |
+
+**Default new outputs to `/n/netscratch/<their lab>/`** unless the user
+specifies otherwise. It's fast, has room, and won't get them in trouble.
+To keep something past 90 days, **migrate it** to a permanent tier
+(`/n/holylabs/<lab>/` or `/n/holylfs06/LABS/<lab>/`) — do not `touch`
+files to reset their purge clock. Per FASRC policy
+(https://docs.rc.fas.harvard.edu/kb/policy-scratch/), resetting
+timestamps to dodge the purge after the fact is filesystem abuse and
+can trigger administrative action.
+
+**Check the account's CLAUDE.md first** — it may override this default
+(e.g. `mjoshiunpriv`/`mcfee_lab` defaults derived-data outputs to
+`/n/holylabs/mcfee_lab/<project>/` instead and treats netscratch as
+scratch-only).
+
+### Always check quota before a >GB write
+
+```bash
+scripts/check_quota.sh                  # this skill's helper, prints all your group quotas
+```
+
+…or the raw form for one group:
+
+```bash
+lfs quota -gh <group> /n/holylfs06
+```
+
+Lustre quota errors come back as cryptic write failures, not clear
+errors — checking up-front saves an afternoon. If a group is near cap,
+say so and recommend the netscratch route.
+
+More detail in [`references/filesystems.md`](references/filesystems.md).
+
+## Moving data off Cannon
+
+For a handful of files to a known remote host, `scp`/`rsync` are fine
+(always confirm before running — see the account's `CLAUDE.md`
+Approval Gates). For anything larger, or transfers to external
+collaborators/cloud storage, prefer purpose-built tools instead:
+
+| Situation | Use |
+|---|---|
+| Sharing large datasets with external collaborators (no FASRC account needed) | Globus — https://docs.rc.fas.harvard.edu/kb/globus-file-transfer/ |
+| Syncing to/from cloud storage (Google Drive, S3, etc.) | `rclone` — https://docs.rc.fas.harvard.edu/kb/rclone/ |
+| A few files to a host you already `ssh` to | `scp`/`rsync` |
+
+Both Globus and `rclone` transfers still move data off Cannon, so
+treat them like any other Approval Gate — confirm destination and data
+classification first. **Never** transfer FASSE (Level 3) data through
+any of these to Cannon or beyond — see the FASSE note above.
+
+## Surviving SSH disconnects (very important on Cannon)
+
+A `salloc` interactive shell dies when the SSH session closes. Long
+training runs and large processing jobs need to *outlive* the shell:
+
+```bash
+# inside a salloc, launch a process that survives disconnect
+setsid nohup python -u long_job.py > logs/job.log 2>&1 < /dev/null &
+echo "PID=$!"
+
+# verify it's session-detached (SID == PID means yes)
+ps -eo pid,sid,cmd | awk '$1==$2'
+```
+
+`setsid` makes the process its own session leader; `nohup` makes it
+ignore SIGHUP. The combination survives SSH disconnect — but it does
+**not** survive the SLURM allocation expiring. Always size the
+`salloc -t` budget so the alloc outlasts the work, or use `sbatch`
+(which is fully detached from any shell from the start).
+
+When something is running this way, you can monitor it from a fresh
+shell with `tail -f` on the log, or wait for completion with:
+
+```bash
+until ! kill -0 <PID> 2>/dev/null; do sleep 30; done
+echo "done at $(date)"
+```
+
+## Common gotchas
+
+These bite everyone at least once. Always check for them when a
+user's job/script "isn't working" on Cannon:
+
+1. **`-t` is mandatory.** SLURM has *no default* runtime. Forgetting
+   it produces a confusing error. Always pass `--time=...`.
+
+2. **Default memory is 100 MB.** Always set `--mem` explicitly, or
+   the OOM killer will reach for `python` halfway through.
+
+3. **Default partition is `serial_requeue`.** Jobs there can be
+   requeued mid-run. Either pick a partition with `-p`, or write
+   idempotent code and use `--open-mode=append`.
+
+4. **Login vs compute confusion.** A user reporting "my code is slow"
+   on a login node has misdiagnosed the problem; move them to compute
+   first.
+
+5. **`PYTHONPATH` leaks into venvs and conda envs.** A `PYTHONPATH`
+   set in `~/.bashrc` is *prepended* to every Python invocation,
+   including inside a freshly-activated venv/conda env. Symptom:
+   "I just installed package X, but Python imports an old version
+   from somewhere else." Fix:
+
+   ```bash
+   echo $PYTHONPATH       # is this set?
+   unset PYTHONPATH       # before activating the venv
+   ```
+
+   Or audit `~/.bashrc` and remove the leak permanently.
+
+6. **`sbatch` snapshots env at submit time** but reads scripts/files
+   from disk at run time. Editing a script between submit and start
+   *does* take effect; changing `export FOO=...` in your shell *does
+   not*.
+
+7. **Idle `salloc` dies after ~1 hour.** For multi-hour interactive
+   work, use Open OnDemand instead.
+
+8. **Lustre quota errors are cryptic.** When `cp`/`tar`/`rsync` fails
+   weirdly on a Cannon write, *first* check quotas, not the script.
+
+9. **Fairshare is lab-scoped.** Big jobs burn fairshare for everyone
+   in the user's group; flag if a planned job would consume substantial
+   compute.
+
+10. **Don't bypass safety hooks.** `git commit --no-verify`, `pip
+    install --break-system-packages`, etc., are not solutions —
+    they're symptom-suppressors. Diagnose root cause.
+
+More edge cases in [`references/gotchas.md`](references/gotchas.md).
+
+## Modules and Python environments
+
+Cannon uses Lmod (`module avail`, `module load X`). **Check the
+account's CLAUDE.md first** — some accounts mandate a specific env
+manager (e.g. `mjoshiunpriv`/`mcfee_lab` requires a *vanilla mamba env
+only*: `module load python`, then `mamba create`, never venv/uv/bare
+pip/base/miniforge/anaconda). That policy overrides the defaults below.
+
+Absent an account-specific mandate, **ask the user which they'd
+prefer** — stick with conda/mamba or switch to uv — rather than
+picking for them; both are fully supported:
+
+```bash
+# uv-managed venv (fast, modern, recommended unless the account's
+# CLAUDE.md says otherwise or they have existing conda investments)
+uv venv ~/.venvs/<project> --python 3.12
+source ~/.venvs/<project>/bin/activate
+uv pip install ...
+
+# conda/mamba (use if the account already uses conda envs, or their
+# CLAUDE.md mandates it)
+mamba create -n <project> python=3.12 pip wheel -y
+source activate <project>
+mamba install -y ...
+```
+
+After activation, **always check** `echo $PYTHONPATH` (see gotcha 5).
+
+## Git and GitHub workflows on Cannon
+
+Cluster-side `git` work is one of Claude's strongest contributions —
+many cluster users only do this on their laptop. Setup:
+
+```bash
+module load gh                                   # GitHub CLI
+gh auth login                                    # browser-based OAuth
+git config --global user.name  "Your Name"
+git config --global user.email "you@..."
+ssh-keygen -t ed25519                            # for push (paste pub key into GitHub)
+ssh -T git@github.com                            # verify
+```
+
+Patterns that work well on the cluster:
+- `gh pr checkout <N>` to test a teammate's branch in a real Cannon
+  environment (closer to production than their laptop)
+- Long edit/test/commit loops via tmux or OOD so the session survives
+- Always confirm before push/force-push/history-rewrite — those need
+  explicit user authorization
+
+See [`references/git-on-cannon.md`](references/git-on-cannon.md) for
+extended workflows (review checklists, common `gh` commands).
+
+## Bundled scripts
+
+Available under `scripts/`:
+
+| Script | What it does |
+|---|---|
+| `check_quota.sh`         | Shows Lustre quotas for every group the user is in. Run **before** large writes. |
+| `tally_claude_users.sh`  | Permission-aware tally of `~/.claude` directories across `/n/home??/`. Diagnostic / curiosity. Demonstrates the right pattern for "absent vs unreadable" cluster scans. |
+
+Run any of them directly: `scripts/check_quota.sh`. They have no
+dependencies beyond a normal Cannon shell.
+
+## When you're not sure
+
+- Authoritative source: `https://docs.rc.fas.harvard.edu/`
+- Status / outages: `https://status.rc.fas.harvard.edu`
+- Account portal: `https://portal.rc.fas.harvard.edu`
+- OOD: `https://rcood.rc.fas.harvard.edu` (needs FASRC VPN)
+
+**Tip**: appending `.md` to any `docs.rc.fas.harvard.edu` KB page URL
+(e.g. `https://docs.rc.fas.harvard.edu/kb/fasse/.md`) returns the raw
+markdown source (`Content-Type: text/markdown`, with title/date/url
+frontmatter) instead of the rendered HTML page — smaller, cleaner, and
+more reliable to fetch/parse than converting the HTML.
+
+If something on the cluster is genuinely broken (not a user-config
+issue), `rchelp@rc.fas.harvard.edu` is the support address.

@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//n/holylabs/**)",
+      "Read(//n/netscratch/mcfee_lab/**)",
+      "Read(//n/holylabs/mcfee_lab/**)",
+      "Bash(module --version)",
+      "Bash(module avail *)",
+      "WebFetch(domain:docs.rc.fas.harvard.edu)",
+      "Bash(pytest *)",
+      "Bash(git diff *)",
+      "Bash(git status)"
+    ],
+    "deny": [
+      "Bash(sudo *)",
+      "Bash(rm -rf *)",
+      "Bash(curl *|*)",
+      "Bash(wget *|*)",
+      "Bash(env)", "Bash(printenv)", "Bash(set)",
+      "Bash(cat ~/.ssh/*)",
+      "Bash(ssh *)", "Bash(scp *)",
+      "Bash(npm install *)", "Bash(pip install *)",
+      "Bash(apt install *)",
+      "Read(.env)", "Read(.env.*)",
+      "Read(secrets/**)", "Read(~/.ssh/**)"
+    ]
+  }
+}
