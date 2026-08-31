@@ -1,14 +1,23 @@
 #!/bin/bash
-# Cannon SLURM job template — copy and edit. The flags below are
-# the minimum that prevents silent failures (default mem=100MB,
-# no default runtime). Read the comments before submitting.
+# Cannon CPU SLURM job template (sapphire partition) — copy and edit.
+# The flags below are the minimum that prevents silent failures
+# (default mem=100MB, no default runtime). Read the comments before
+# submitting.
+#
+# -c/--mem/-t below are deliberately small — templates should use
+# minimum illustrative values, never a partition's max limits. Scale
+# up to what the actual workflow needs; sapphire's per-node maximums
+# (112 cores, 990G mem, 3-day walltime) are documented at the links
+# below if you need them.
 
 #SBATCH -J jobname                        # change me
-#SBATCH -p PARTITION                      # see references/partitions.md
-#SBATCH -c 16                             # cores
-#SBATCH --mem=64G                         # MANDATORY (default is 100 MB!)
-#SBATCH --gpus=1                          # delete this line for CPU-only
-#SBATCH -t 1-00:00:00                     # MANDATORY: D-HH:MM:SS, no default
+#SBATCH -p sapphire                       # see references/partitions.md; confirm
+                                          # limits against the official tables:
+                                          # Cannon docs.rc.fas.harvard.edu/kb/running-jobs/#Slurm_Partitions
+                                          # FASSE docs.rc.fas.harvard.edu/kb/fasse/#SLURM_and_Partitions
+#SBATCH -c 2                              # cores — minimum illustrative value, size to workflow
+#SBATCH --mem=4G                          # MANDATORY (default is 100 MB!) — minimum illustrative value
+#SBATCH -t 1:00:00                        # MANDATORY: D-HH:MM:SS, no default — minimum illustrative value
 #SBATCH -o logs/slurm-%j.out
 #SBATCH -e logs/slurm-%j.err
 #SBATCH --open-mode=append                # safe under requeue partitions

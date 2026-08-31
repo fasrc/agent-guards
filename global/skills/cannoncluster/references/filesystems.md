@@ -1,5 +1,11 @@
 # Filesystems on Cannon
 
+This page covers Cannon (Level 2) storage only. If the account also
+has FASSE access (`id -Gn $USER` includes `fasse_users`/`vpn_fasse`)
+and a session is running on a FASSE node, FASSE has its own separate
+storage tiers and policies — see https://docs.rc.fas.harvard.edu/kb/fasse/
+— and Level 3 data must never move between FASSE and Cannon.
+
 Cannon has multiple storage tiers with very different policies on
 backup, retention, and quota. The wrong choice causes either lost
 work (purged scratch) or group-wide quota lockouts (full Lustre).
@@ -16,14 +22,14 @@ work (purged scratch) or group-wide quota lockouts (full Lustre).
 | `$TMPDIR`                         | small                         | None              | Per-job             | Tiny temp, auto-cleaned |
 
 Some labs also have additional dedicated tiers (e.g., a per-PI Lustre
-allocation) — check via `lfs quota -gh <group> <path>`.
+allocation) — check via `quota -g <group> <path>`.
 
 ## How to choose
 
 **Check the account's CLAUDE.md first** — it may override the netscratch
-default below (e.g. `mjoshiunpriv`/`mcfee_lab` defaults derived-data
-outputs to `/n/holylabs/mcfee_lab/<project>/` instead and treats
-netscratch as scratch-only).
+default below (e.g. some accounts' `CLAUDE.md` defaults derived-data
+outputs straight to a permanent `/n/holylabs/<lab>/<project>/` tier
+instead and treats netscratch as scratch-only).
 
 | You're producing… | Put it in… |
 |---|---|
@@ -56,15 +62,27 @@ Check the destination's quota first (see below).
 
 ## Quota checking (always before a >GB write)
 
+FASRC's documented tool is the `quota` wrapper
+(https://docs.rc.fas.harvard.edu/kb/checking-quota-and-usage/), which
+covers home, `/n/holylabs`, `/n/netscratch`, and Lustre (`/n/holylfs*`)
+— prefer it over raw `lfs quota` unless you specifically want Lustre
+internals.
+
 ```bash
-# All groups you're in
+# Home + every group's holylabs/netscratch quota
 ~/.claude/skills/cannoncluster/scripts/check_quota.sh
 
-# One group, one filesystem
-lfs quota -gh <group> /n/holylfs06
+# Also check group quota on an additional tier, e.g. Lustre
+~/.claude/skills/cannoncluster/scripts/check_quota.sh /n/holylfs06
+
+# One group, one filesystem, directly
+quota -g <group> /n/holylfs06
+# or, for raw Lustre detail:
+quota -v /n/holylfs06          # prints the underlying lfs quota invocation
+lfs quota -h -g <group> /n/holylfs06
 ```
 
-When you see a Lustre group >90% full:
+When you see a group >90% full on any tier:
 - Default any new outputs to `/n/netscratch/<group>/`
 - Flag the cost of any plan that writes >10 GB persistently to the
   full tier.
@@ -73,7 +91,7 @@ When you see a Lustre group >90% full:
 
 ## Lustre-specific gotchas
 
-- **`du` is slow on Lustre.** Use `lfs find` / `lfs quota` / `df` for
+- **`du` is slow on Lustre.** Use `lfs find` / `quota` / `df` for
   size queries; full `du -sh` over millions of files takes hours.
 - **Many small files perform poorly.** If you're writing >1k files per
   directory, consider sharding into subdirs or aggregating into HDF5 /

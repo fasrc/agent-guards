@@ -39,11 +39,12 @@ have bitten real users on Cannon and are worth checking when something
 
 ## Filesystems
 
-- **Lustre quota errors are cryptic.** The kernel returns generic write
+- **Quota errors are cryptic.** The kernel returns generic write
   failures, not "quota exceeded". When `cp`/`tar`/`rsync` fails weirdly,
-  check quotas first.
+  check quotas first with `quota` (see `scripts/check_quota.sh`;
+  https://docs.rc.fas.harvard.edu/kb/checking-quota-and-usage/).
 - **`du -sh` is slow on Lustre with many files** — use `lfs find` /
-  `lfs quota` / `df`.
+  `quota` / `df`.
 - **Don't bulk-tar from a login node.** Bulk file ops hammer the
   metadata server. Move to compute first.
 - **netscratch has a 90-day sliding purge.** Migrate files you want to
@@ -87,6 +88,14 @@ have bitten real users on Cannon and are worth checking when something
 - **`gh auth login` opens a browser.** On a headless cluster session,
   use `gh auth login --with-token < ~/.gh-token` after generating a
   PAT in the GitHub web UI.
+- **FASSE doesn't allow SSH to GitHub at all** — use HTTPS with a PAT
+  there instead, and set the FASSE proxy if external repos aren't
+  reachable. See `references/git-on-cannon.md`. Don't set that proxy
+  on Cannon — it breaks Cannon's internet access.
+- **Claude Code's own sandbox blocks `~/.ssh`**, so SSH-based git push
+  from inside a Claude Code session on Cannon often doesn't work
+  either, even after approving a sandbox-bypass prompt. See
+  `references/git-on-cannon.md`'s sandbox-gotcha section.
 
 ## Permissions and groups
 
@@ -94,9 +103,9 @@ have bitten real users on Cannon and are worth checking when something
   must distinguish "absent" from "unreadable". See
   `scripts/tally_claude_users.sh` for the right pattern.
 - **Lab fs ACLs.** Group-readable doesn't always mean world-readable
-  — and Justina's `vogelsberger_lab` primary group + `finkbeiner_lab`
-  secondary is a common pattern. Check `id <user>` to confirm before
-  assuming access.
+  — a user having one lab as their primary group and another as a
+  secondary group (e.g. via a joint appointment or collaboration) is a
+  common pattern. Check `id <user>` to confirm before assuming access.
 - **NFS vs Lustre permission semantics differ.** `chmod` on netscratch
   (NFS) and holylfs06 (Lustre) propagate ACLs slightly differently;
   if a file "should" be readable but isn't, try recursive chmod
