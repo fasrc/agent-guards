@@ -283,29 +283,32 @@ mamba install -y ...
 
 After activation, **always check** `echo $PYTHONPATH` (see gotcha 5).
 
-## Git and GitHub workflows on Cannon
+## Git and GitHub workflows on Cannon and FASSE
 
 Cluster-side `git` work is one of Claude's strongest contributions —
-many cluster users only do this on their laptop. Setup:
+many cluster users only do this on their laptop. Setup differs by
+cluster: **Cannon prefers SSH; FASSE doesn't allow SSH to GitHub at
+all and requires HTTPS with a personal access token instead** (plus a
+proxy if external repos aren't reachable). See
+[`references/git-on-cannon.md`](references/git-on-cannon.md) for the
+full setup for both, common `gh` commands, and review checklists.
 
-```bash
-module load gh                                   # GitHub CLI
-gh auth login                                    # browser-based OAuth
-git config --global user.name  "Your Name"
-git config --global user.email "you@..."
-ssh-keygen -t ed25519                            # for push (paste pub key into GitHub)
-ssh -T git@github.com                            # verify
-```
+**Claude Code sandbox gotcha**: even on Cannon where SSH is normally
+fine, this agent's Bash sandbox blocks `~/.ssh` access in a way that
+usually makes SSH-based push/pull/fetch unworkable from inside a
+Claude Code session, regardless of approving the sandbox-bypass
+prompt. Local git ops (status/diff/log/add/commit/branch) are
+unaffected. For push/PR against a protected repo, either switch to
+HTTPS+PAT (see the reference doc) or have the human do that one step
+outside the session. Full detail in
+[`references/git-on-cannon.md`](references/git-on-cannon.md#claude-code-sandbox-gotcha-read-this-first).
 
 Patterns that work well on the cluster:
-- `gh pr checkout <N>` to test a teammate's branch in a real Cannon
+- `gh pr checkout <N>` to test a teammate's branch in a real cluster
   environment (closer to production than their laptop)
 - Long edit/test/commit loops via tmux or OOD so the session survives
 - Always confirm before push/force-push/history-rewrite — those need
   explicit user authorization
-
-See [`references/git-on-cannon.md`](references/git-on-cannon.md) for
-extended workflows (review checklists, common `gh` commands).
 
 ## Bundled scripts
 

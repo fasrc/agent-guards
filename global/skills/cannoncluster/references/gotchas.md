@@ -88,6 +88,14 @@ have bitten real users on Cannon and are worth checking when something
 - **`gh auth login` opens a browser.** On a headless cluster session,
   use `gh auth login --with-token < ~/.gh-token` after generating a
   PAT in the GitHub web UI.
+- **FASSE doesn't allow SSH to GitHub at all** — use HTTPS with a PAT
+  there instead, and set the FASSE proxy if external repos aren't
+  reachable. See `references/git-on-cannon.md`. Don't set that proxy
+  on Cannon — it breaks Cannon's internet access.
+- **Claude Code's own sandbox blocks `~/.ssh`**, so SSH-based git push
+  from inside a Claude Code session on Cannon often doesn't work
+  either, even after approving a sandbox-bypass prompt. See
+  `references/git-on-cannon.md`'s sandbox-gotcha section.
 
 ## Permissions and groups
 
