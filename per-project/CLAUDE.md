@@ -2,48 +2,50 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+> Template for a per-project `CLAUDE.md`, meant to live at the root of
+> a real software project's repository on FAS RC Cannon (not in
+> `$HOME` — that's a different, simpler case: an ad hoc personal
+> working directory with no build/lint/test tooling, which doesn't
+> need most of the sections below). Fill in each section for the
+> actual project; delete sections that genuinely don't apply rather
+> than leaving them blank.
+
 ## Overview
 
-This is not a software project — it's a personal home directory on Harvard FASRC's Cannon HPC cluster (SLURM job scheduler). Its contents are ad hoc job scripts, Singularity container definitions/images, and small scratch datasets, not a version-controlled codebase. There is no build, lint, or test tooling.
+Describe what this project is (language(s), framework(s), what it does), and how it's typically built/tested/run — on a laptop as well as on Cannon, if those differ. Note the build, lint, and test tooling (e.g. `pytest`, `make`, `cmake`, a specific CI config) so an agent doesn't have to rediscover it from scratch.
 
 ## Follows global guidance
 
-This directory (and every other project) follows the global `~/.claude/CLAUDE.md` — the source of truth for account/group and conventions — plus the `cannoncluster` skill (`~/.claude/skills/cannoncluster/`), which is the source of truth for partitions, filesystems, and SLURM mechanics. Do not contradict either here; if something genuinely needs to differ, update the global file/skill or note the exception explicitly. Key conventions that apply to work in this directory:
+This project follows the global `~/.claude/CLAUDE.md` — the source of truth for this account's group/partition/storage conventions — plus the `cannoncluster` skill (`~/.claude/skills/cannoncluster/`), which is the source of truth for partitions, filesystems, and SLURM mechanics. Do not contradict either here; if this project genuinely needs to differ (e.g. a different default partition for its jobs, a non-default storage tier for its outputs), state the exception explicitly below rather than letting it silently drift.
 
-- **Account/group**: `mjoshiunpriv` (uid 65034), primary group `mcfee_lab`. Not in `mjoshi_lab`/`jharvard_lab`.
-- **Python envs**: `module load python`, then a *vanilla* mamba env (`mamba create -n <env> python=<ver> pip wheel`; `source activate <env>`; `mamba install`/in-env `pip`). Never base, miniforge, anaconda, or bare pip. Follow https://docs.rc.fas.harvard.edu/kb/python-package-installation/.
-- **Outputs / derived data**: default to `/n/holylabs/mcfee_lab/<project>/` (persistent, 4 TiB); use `/n/netscratch/mcfee_lab/` only for disposable scratch (90-day purge).
-- **Default partition**: `sapphire` (or `test` for debug, `gpu`/`gpu_h200` for GPU). Always set `-t` and `--mem`.
-- **Quotas**: check with `quota <PATH>`.
-- **AI/ML workflows**: follow the FASRC AI docs — https://docs.rc.fas.harvard.edu/kb/category/ai/.
+- **Account/group**: from the global `CLAUDE.md`'s "Who I am" section.
+- **Python/other envs**: from the global `CLAUDE.md`'s environment-manager section, unless this project mandates something different (e.g. a project-specific `environment.yml`, `pyproject.toml`, or container) — state that here if so.
+- **Outputs / derived data for this project**: where this project's build artifacts, logs, and generated data should live — typically under a project-specific subdirectory of the global default (`/n/holylabs/<lab_group>/<project>/` or `/n/netscratch/<lab_group>/<project>/`), not `$HOME`.
+- **Partition and resource limits for this project's jobs**: default partition to use for this project's SLURM jobs, and any project-specific resource needs (GPU type, memory-heavy steps, array jobs). Set `-t`/`--mem`/etc. per the official Cannon/FASSE partition tables referenced in the global `CLAUDE.md`, not by guessing.
+- **Quotas**: check with `quota <PATH>` before large writes.
+- **AI/ML workflows**: follow the FASRC AI docs — https://docs.rc.fas.harvard.edu/kb/category/ai/ — if this project involves any.
 
 ## Environment
 
-- Job scheduler: SLURM. Jobs are submitted with `sbatch <script>.sh` or `.job`; interactive nodes are attached with `salloc`.
-- Software is loaded via environment modules, e.g. `module load python`, `module load gurobi`.
-- Containers are run via Singularity/Apptainer (`.sif` images in `singularity/`).
-- `.fasrcood/` is FASRC's Open OnDemand config directory — not user content.
+- Job scheduler: SLURM, if this project runs jobs. Note which scripts are `sbatch` vs `salloc`-driven, and where SLURM job scripts live in the repo (e.g. `jobs/`, `slurm/`).
+- Modules/dependencies: `module load ...` lines this project relies on, and/or the environment manager (conda/mamba/uv/venv) and lockfile it uses.
+- Containers, if used: Singularity/Apptainer `.sif` images or `.def` files this project builds or depends on, and where they live.
+- Any cluster-specific config directories (e.g. `.fasrcood/` for Open OnDemand) that are infrastructure, not project content.
 
-## Key scripts
+## Key scripts / entry points
 
-- `runscript.sh` — SLURM batch script (partition `test`) that loads the `python` and `gurobi` modules; the actual Gurobi invocation lines are commented out, so this currently just prints a confirmation message. `gurobi-test.py` (a curve-fitting LP built with `gurobipy`) is the program it's meant to run.
-- `vscode.job` — SLURM batch script that downloads the VS Code CLI into a scratch tempdir and starts `code tunnel` for remote-tunnel access to the compute node. `vscode-job-id` stores the job ID so the node can be re-attached with `srun --jobid $(cat vscode-job-id) --pty /bin/bash`.
-- `attachtestunpiv.sh` — SLURM batch script that runs `strace sleep 600` on a `test`-partition node, used for debugging/tracing under the unprivileged account (`straceunpriv.out`/`.err` are its outputs).
-- `test_python.py` — standalone preprocessing script; expects `sample_name`, `fov`, and `bit` as positional CLI args and writes logs to `preprocess/logs/{sample_name}_{bit}_fov_{fov}.log` (that directory must exist before running).
-- `gurobi-test.py` — example Gurobi optimization model (robust linear curve fitting via LP), written for Gurobi 9.1.0 / Python 3.7.
+List the actual entry points here, one bullet each: `<path>` — what it does, how to invoke it (CLI args, required env vars, partition/resources it needs), and any gotchas. Keep this in sync as scripts are added/removed/changed — it's the fastest way for an agent to avoid re-deriving behavior from scratch every session.
 
 ## Data
 
-- `cluster-analysis/*.csv` — pipe-delimited (`|`) SLURM accounting data (likely from `sacct`), with columns like `AllocCPUS`, `AllocTRES`, `AveCPU`, `AveRSS`, `ConsumedEnergy`, `WorkDir`. Used for analyzing this user's own cluster resource usage.
+List datasets this project reads/writes, one bullet each: location, format, provenance, and size (flag anything large enough to need a non-home storage tier). Flag anything containing sensitive or Level 3 data explicitly — see the global `CLAUDE.md` FASSE note; Level 3 data must stay on FASSE and never enter this repo if the repo lives on Cannon.
 
 ## Containers
 
-- `singularity/lolcow.def` — Singularity definition file (Ubuntu 22.04 base, installs `cowsay`/`lolcat`) used as a minimal test image; several `.sif` builds of it exist (`lolcow_latest.sif`, `lolcow_from_docker.sif`, `lolcow_thistutorial.sif`).
-- `singularity/alphafold_2.3.2.sif` — AlphaFold container image (large, 5GB+); no wrapper script present in this directory for invoking it.
-- `singularity/ubuntu_latest.sif` — plain Ubuntu base image.
+List container definitions/images this project uses, one bullet each: base image, what's installed, size (if large), and how to invoke them (wrapper script, `sbatch` template, etc.).
 
-## Working in this directory
+## Working in this repository
 
-- There's no git repository here — changes aren't tracked by version control. Be cautious with destructive file operations.
-- `slurm-*.out` files are job stdout logs from past `sbatch` submissions; check the matching script for what job produced them before assuming relevance.
-- Several large binaries live here directly (`.sif` images, `code`, `vscode_cli.tar.gz`) — avoid reading or copying these into context.
+- Version control conventions specific to this project (branch naming, commit style, required checks) beyond whatever's in the global `CLAUDE.md`/skill's git guidance.
+- Any large binaries or generated artifacts that live in the repo directly (or shouldn't, but sometimes do) — flag these so agents avoid reading or copying them into context.
+- `slurm-*.out`/`.err` or other job logs, if the project generates them into the repo — note where, and check the matching script before assuming relevance.

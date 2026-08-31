@@ -1,27 +1,38 @@
-# User-level Claude Code guidance for `mjoshiunpriv` on FAS RC Cannon
+# User-level Claude Code guidance for FAS RC Cannon
 
-> Update as you learn new gotchas.
+> Template for `~/.claude/CLAUDE.md`. The first time Claude Code runs
+> against this file in a fresh environment, it should run the
+> discovery commands below, fill their results directly into the
+> relevant bullets, and remove the "run `...`" instructions — so later
+> sessions read concrete facts instead of re-deriving them every time.
+> Update this file as new gotchas are discovered.
 
 ## Who I am
-- **User**: `mjoshiunpriv` (uid 65034) — the *unprivileged* account (a
-  separate privileged/admin account likely exists). Primary group
-  **`mcfee_lab`** (gid 40227); also `starfish_users`, `fasse_users`,
-  `vpn_fasse`, `training`, `cluster_users`.
-- **Cluster**: FAS RC Cannon. Login nodes: `boslogin0X`/`holyloginXX`;
-  compute nodes: `holy8aNNNNN`. Tell them apart with `hostname`
-  (`*login*` = login node) or whether `$SLURM_JOB_ID` is set.
-- **FASSE**: I'm also in `fasse_users`/`vpn_fasse`, so I have access to
-  FASSE (FAS Secure Environment) — a *physically separate* Level-3
-  cluster for sensitive/protected data, distinct from Cannon (Level 2).
-  See https://docs.rc.fas.harvard.edu/kb/fasse/. **Hard rule: Level 3
+- **Hard rule**: this file always describes an *unprivileged* user
+  account on the cluster. Never assume or request elevated/admin
+  access for this account.
+- **User**: run `whoami` (and `id -u` for the uid) — record the
+  result here.
+- **Groups**: run `groups` (or `id -Gn $USER`) to list primary and
+  secondary group memberships (lab group, `cluster_users`, etc.) —
+  record the primary lab group and any other groups relevant to
+  storage paths or partition access here.
+- **Cluster**: FAS RC Cannon. Login nodes: `bosloginXX`/`holyloginXX`;
+  compute nodes: `holy8aNNNNN` (naming varies by partition/hardware).
+  Tell them apart with `hostname` (`*login*` = login node) or whether
+  `$SLURM_JOB_ID` is set.
+- **FASSE** (conditional): run `id -Gn $USER` — if it includes
+  `fasse_users`/`vpn_fasse`, this account also has access to FASSE
+  (FAS Secure Environment), a *physically separate* Level-3 cluster
+  for sensitive/protected data, distinct from Cannon (Level 2). See
+  https://docs.rc.fas.harvard.edu/kb/fasse/. **Hard rule: Level 3
   data must never move from FASSE to Cannon** (or vice versa) — they
   have separate home directories by design. If a session is ever
   running on a FASSE node (verify with `hostname`), don't assume
   Cannon defaults (partitions, general internet egress, this
   `CLAUDE.md`/skill) apply unmodified — confirm against FASSE's own
-  docs first. (This bullet is conditional on `fasse_users`/`vpn_fasse`
-  group membership — check `id -Gn $USER`; if a session isn't in those
-  groups, FASSE is not applicable and this note can be disregarded.)
+  docs first. If the account isn't in those groups, remove this
+  bullet.
 
 ## How to work on Cannon
 For SLURM job submission/partition choice, filesystem tiers and quotas,
@@ -36,12 +47,25 @@ Hard rule: never query SlurmDB (`sacct`, `sreport`, `sacctmgr`, etc.)
 more than once per 10 minutes — no polling loops or repeated calls
 faster than that cadence. `squeue` is also subject to this limit.
 
-Defaults specific to me:
-- Default partition: `sapphire` (`test` for debug, `gpu`/`gpu_h200` for
-  GPU). Always set `-t` and `--mem` explicitly.
-- Outputs/derived data: default to `/n/holylabs/mcfee_lab/<project>/`
-  (permanent, 4 TiB); use `/n/netscratch/mcfee_lab/` only for
-  disposable scratch (90-day purge). Check either with `quota <PATH>`.
+Defaults specific to me — resolve these once and record the results:
+- Default partition: run `spart` to see partitions this account can
+  use; ask the lab/PI which is the intended default for routine jobs
+  if it's not obvious. Record the chosen default (plus `test` for
+  debug, `gpu`/`gpu_h200` for GPU) here.
+- Resource limits (`-t`, `--mem`, `-c`, `--gpus`, etc.) must be set
+  per-partition using the official partition tables — never guess or
+  reuse limits across partitions: Cannon partitions at
+  https://docs.rc.fas.harvard.edu/kb/running-jobs/#Slurm_Partitions,
+  FASSE partitions at
+  https://docs.rc.fas.harvard.edu/kb/fasse/#SLURM_and_Partitions (if
+  this account has FASSE access — see below). Those pages also list
+  each partition's defaults/max, which can be used directly for dry
+  runs and example job submissions.
+- Outputs/derived data: using the primary lab group from `groups`
+  above, default to `/n/holylabs/<lab_group>/<project>/` (permanent
+  tier) for anything worth keeping, and `/n/netscratch/<lab_group>/`
+  only for disposable scratch (90-day purge). Confirm both paths
+  exist and are writable (`quota <PATH>`) and record them here.
   **Never `touch` files on netscratch to dodge the purge** — per
   FASRC's scratch policy
   (https://docs.rc.fas.harvard.edu/kb/policy-scratch/), resetting
@@ -64,10 +88,12 @@ Defaults specific to me:
 ## Python environments
 `module load python`, then a *vanilla* mamba env — never base, never
 miniforge/anaconda, never bare `pip` outside an activated env. Follow
-https://docs.rc.fas.harvard.edu/kb/python-package-installation/.
+https://docs.rc.fas.harvard.edu/kb/python-package-installation/. (If
+this lab prefers `uv`-managed venvs instead, note that here — both are
+fully supported; see the `cannoncluster` skill for the tradeoffs.)
 
 ```bash
-mamba create -n <ENV> python=<VER> pip wheel   # or --prefix /n/holylabs/mcfee_lab/Lab/<env>
+mamba create -n <ENV> python=<VER> pip wheel   # or --prefix /n/holylabs/<lab_group>/<env>
 source activate <ENV>
 mamba install -y <pkg>                         # pip only inside the activated env
 ```
@@ -86,10 +112,11 @@ FASRC storage/security/retention policies are binding, not general
 knowledge — don't state one as fact from memory or infer it from a
 skill file. Before asserting a rule about quotas, purges, data
 retention, or data classification, check the specific
-`docs.rc.fas.harvard.edu/kb/policy-*` (or relevant category) page.
-(We previously had the `cannoncluster` skill recommend a netscratch
-`touch` trick that FASRC's actual policy calls filesystem abuse —
-that's the failure mode this guards against.)
+`docs.rc.fas.harvard.edu/kb/policy-*` (or relevant category) page. (A
+skill or CLAUDE.md file can go stale or simply be wrong — e.g. a
+netscratch `touch` trick to dodge a purge might look like a
+reasonable shortcut, but FASRC's actual policy calls it filesystem
+abuse. That's the failure mode this guards against.)
 
 ## Project CLAUDE.md files
 This global file governs all projects. Every per-project `CLAUDE.md`
