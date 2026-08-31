@@ -5,6 +5,15 @@ have privileged access (a lab-specific or PI-specific queue) — that
 should always be tried first. Public partitions below are for the
 fall-through case.
 
+This table is a quick-decision aid and can go stale (hardware/limits
+change) — for exact, current time/mem/GPU limits, check the official
+tables: Cannon
+(https://docs.rc.fas.harvard.edu/kb/running-jobs/#Slurm_Partitions),
+FASSE (https://docs.rc.fas.harvard.edu/kb/fasse/#SLURM_and_Partitions
+— if the account has FASSE access). FASSE's partition set and limits
+differ from Cannon's; don't assume this Cannon-only table applies
+there.
+
 ## Public partitions you can almost always use
 
 | Partition         | Hardware                       | Time | Mem/node | Use when |

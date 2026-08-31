@@ -69,6 +69,12 @@ prefer it — less queue contention, often newer hardware. Otherwise see
 [`references/partitions.md`](references/partitions.md) for the public
 partition decision tree (common ones: `sapphire`, `shared`, `gpu`,
 `gpu_h200`, `gpu_test`, `test`, `serial_requeue`, `gpu_requeue`).
+That reference is a quick-decision aid, not the source of truth — for
+exact, current time/mem/GPU limits per partition, check the official
+tables (Cannon:
+https://docs.rc.fas.harvard.edu/kb/running-jobs/#Slurm_Partitions;
+FASSE, if applicable to this account:
+https://docs.rc.fas.harvard.edu/kb/fasse/#SLURM_and_Partitions).
 
 ### `sbatch` boilerplate
 
@@ -78,10 +84,10 @@ The reliable starting template — fill in and modify, never start blank:
 #!/bin/bash
 #SBATCH -J jobname
 #SBATCH -p PARTITION                # never default — see references/partitions.md
-#SBATCH -c 16
-#SBATCH --mem=120G                  # default is 100 MB; jobs WILL die without this
+#SBATCH -c 2                        # minimum illustrative value — size to the workflow
+#SBATCH --mem=4G                    # default is 100 MB; jobs WILL die without this — minimum illustrative value
 #SBATCH --gpus=1                    # remove if CPU-only
-#SBATCH -t 1-00:00:00               # D-HH:MM:SS — MANDATORY, no default
+#SBATCH -t 1:00:00                  # D-HH:MM:SS — MANDATORY, no default — minimum illustrative value
 #SBATCH -o logs/slurm-%j.out
 #SBATCH -e logs/slurm-%j.err
 #SBATCH --open-mode=append          # safe under requeue partitions
@@ -93,8 +99,12 @@ export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
 python myscript.py ...
 ```
 
-A ready-to-edit copy lives at [`templates/job.sbatch`](templates/job.sbatch).
-For GPU specifics (specific A100 80 GB, MIG, multi-GPU) see
+Never fill in a partition's max limits as the example/starting values —
+keep templates minimal and let the actual workflow dictate scale-up.
+Ready-to-edit copies live at
+[`templates/gpujob.sbatch`](templates/gpujob.sbatch) and
+[`templates/cpujob.sbatch`](templates/cpujob.sbatch). For GPU specifics
+(specific A100 80 GB, MIG, multi-GPU) see
 [`references/partitions.md`](references/partitions.md).
 
 ## Filesystems — where to write what
@@ -122,25 +132,27 @@ timestamps to dodge the purge after the fact is filesystem abuse and
 can trigger administrative action.
 
 **Check the account's CLAUDE.md first** — it may override this default
-(e.g. `mjoshiunpriv`/`mcfee_lab` defaults derived-data outputs to
-`/n/holylabs/mcfee_lab/<project>/` instead and treats netscratch as
-scratch-only).
+(e.g. some accounts' `CLAUDE.md` defaults derived-data outputs
+straight to a permanent `/n/holylabs/<lab>/<project>/` tier instead,
+and treats netscratch as scratch-only).
 
 ### Always check quota before a >GB write
 
 ```bash
-scripts/check_quota.sh                  # this skill's helper, prints all your group quotas
+scripts/check_quota.sh                  # this skill's helper: home + every group's holylabs/netscratch quota
+scripts/check_quota.sh /n/holylfs06     # also check group quota on an additional tier
 ```
 
-…or the raw form for one group:
+Both wrap FASRC's documented `quota` command
+(https://docs.rc.fas.harvard.edu/kb/checking-quota-and-usage/), which
+covers home, `/n/holylabs`, `/n/netscratch`, and Lustre (`/n/holylfs*`)
+in one tool — no need for raw `lfs quota` unless you want Lustre-only
+detail (`quota -v /n/holylfs06` shows the underlying `lfs quota`
+invocation).
 
-```bash
-lfs quota -gh <group> /n/holylfs06
-```
-
-Lustre quota errors come back as cryptic write failures, not clear
-errors — checking up-front saves an afternoon. If a group is near cap,
-say so and recommend the netscratch route.
+Quota errors come back as cryptic write failures, not clear errors —
+checking up-front saves an afternoon. If a group is near cap, say so
+and recommend the netscratch route.
 
 More detail in [`references/filesystems.md`](references/filesystems.md).
 
@@ -247,9 +259,9 @@ More edge cases in [`references/gotchas.md`](references/gotchas.md).
 
 Cannon uses Lmod (`module avail`, `module load X`). **Check the
 account's CLAUDE.md first** — some accounts mandate a specific env
-manager (e.g. `mjoshiunpriv`/`mcfee_lab` requires a *vanilla mamba env
-only*: `module load python`, then `mamba create`, never venv/uv/bare
-pip/base/miniforge/anaconda). That policy overrides the defaults below.
+manager (e.g. a *vanilla mamba env only*: `module load python`, then
+`mamba create`, never venv/uv/bare pip/base/miniforge/anaconda). That
+policy overrides the defaults below.
 
 Absent an account-specific mandate, **ask the user which they'd
 prefer** — stick with conda/mamba or switch to uv — rather than
@@ -301,7 +313,7 @@ Available under `scripts/`:
 
 | Script | What it does |
 |---|---|
-| `check_quota.sh`         | Shows Lustre quotas for every group the user is in. Run **before** large writes. |
+| `check_quota.sh`         | Shows home + per-group quota (holylabs, netscratch, and optionally Lustre) via the documented `quota` command. Run **before** large writes. |
 | `tally_claude_users.sh`  | Permission-aware tally of `~/.claude` directories across `/n/home??/`. Diagnostic / curiosity. Demonstrates the right pattern for "absent vs unreadable" cluster scans. |
 
 Run any of them directly: `scripts/check_quota.sh`. They have no

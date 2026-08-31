@@ -1,17 +1,21 @@
 #!/bin/bash
-# Show Lustre quota usage for every group the current user is in.
-# Run this BEFORE any sustained write to /n/holylfs* — quota errors
-# come back as cryptic write failures, not clear messages.
+# Show FASRC quota usage for the home directory and every group the
+# current user is in, using the documented `quota` wrapper command
+# (https://docs.rc.fas.harvard.edu/kb/checking-quota-and-usage/), which
+# covers home, /n/holylabs, /n/netscratch, and Lustre (/n/holylfs*)
+# tiers on both Cannon and FASSE. Run this BEFORE any sustained write —
+# quota errors come back as cryptic write failures, not clear messages.
 #
-# Usage: scripts/check_quota.sh [filesystem]
-#   filesystem defaults to /n/holylfs06; override for other tiers.
+# Usage: scripts/check_quota.sh [extra_filesystem ...]
+#   With no args, checks $HOME plus each group's quota on
+#   /n/holylabs and /n/netscratch. Pass one or more additional
+#   filesystem paths (e.g. /n/holylfs06) to also check group quota
+#   there.
 
 set -u
 
-FS="${1:-/n/holylfs06}"
-
-if ! command -v lfs >/dev/null 2>&1; then
-    echo "lfs command not found — likely not on a Cannon node with Lustre mounted."
+if ! command -v quota >/dev/null 2>&1; then
+    echo "quota command not found — likely not on a Cannon/FASSE login or compute node."
     exit 1
 fi
 
@@ -20,46 +24,37 @@ fi
 # GIDs and that shadows our assignment.
 MY_GROUPS=$(id -Gn)
 
-echo "Lustre quotas for $USER on $FS"
-echo "------------------------------------------------------------------------------"
-printf "%-24s %12s %12s %12s %8s\n" "group" "used" "soft" "hard" "pct"
-printf "%-24s %12s %12s %12s %8s\n" "-----" "----" "----" "----" "---"
+echo "== Home directory =="
+quota "$HOME" 2>&1
+echo
 
+echo "== Per-group quotas (holylabs, netscratch) =="
 for g in $MY_GROUPS; do
-    # Capture lfs quota output; skip groups that don't have a quota on this FS
-    out=$(lfs quota -gh "$g" "$FS" 2>/dev/null) || continue
-
-    # The interesting lines look like:   /fs/path  used  quota  limit  ...
-    # Parse the kbytes row (the second non-header line).
-    line=$(echo "$out" | awk -v fs="$FS" '$1 ~ fs {print; exit}')
-    [[ -z "$line" ]] && continue
-
-    used=$(echo "$line"  | awk '{print $2}')
-    soft=$(echo "$line"  | awk '{print $3}')
-    hard=$(echo "$line"  | awk '{print $4}')
-
-    # Convert "9.2T" / "400T" style to bytes for the percent computation
-    to_bytes() {
-        local s="$1"
-        local n="${s%[KMGTP]*}"
-        local u="${s: -1}"
-        case "$u" in
-            P) awk "BEGIN{print $n * 1024^5}";;
-            T) awk "BEGIN{print $n * 1024^4}";;
-            G) awk "BEGIN{print $n * 1024^3}";;
-            M) awk "BEGIN{print $n * 1024^2}";;
-            K) awk "BEGIN{print $n * 1024}";;
-            *) echo "$s";;
-        esac
-    }
-    used_b=$(to_bytes "$used")
-    hard_b=$(to_bytes "$hard")
-    # Compute pct entirely in awk to sidestep bc's lack of e-notation
-    pct=$(awk -v u="$used_b" -v h="$hard_b" \
-        'BEGIN{ if (h+0 > 0) printf "%.1f%%", 100*u/h; else print "—" }')
-    printf "%-24s %12s %12s %12s %8s\n" "$g" "$used" "$soft" "$hard" "$pct"
+    for fs in /n/holylabs /n/netscratch; do
+        out=$(quota -g "$g" "$fs" 2>/dev/null) || continue
+        [[ -z "$out" ]] && continue
+        echo "--- group=$g fs=$fs ---"
+        echo "$out"
+    done
 done
 
+if [[ $# -gt 0 ]]; then
+    echo
+    echo "== Additional filesystems requested =="
+    for fs in "$@"; do
+        for g in $MY_GROUPS; do
+            out=$(quota -g "$g" "$fs" 2>/dev/null) || continue
+            [[ -z "$out" ]] && continue
+            echo "--- group=$g fs=$fs ---"
+            echo "$out"
+        done
+    done
+fi
+
 echo
-echo "tip: pct >90% → consider /n/netscratch/<group>/ for new outputs (50 TiB,"
-echo "     90-day sliding purge, fast). Touch files to reset the purge clock."
+echo "tip: near-capacity group quota → default new outputs to"
+echo "     /n/netscratch/<group>/ (90-day sliding purge, fast). To keep files"
+echo "     past 90 days, migrate them to a permanent tier — do NOT touch files"
+echo "     to reset the purge clock (FASRC policy treats that as filesystem"
+echo "     abuse)."
+echo "For raw Lustre detail: quota -v /n/holylfs06 (wraps lfs quota -h -u/-g)."

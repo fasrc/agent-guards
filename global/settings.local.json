@@ -2,8 +2,8 @@
   "permissions": {
     "allow": [
       "Read(//n/holylabs/**)",
-      "Read(//n/netscratch/mcfee_lab/**)",
-      "Read(//n/holylabs/mcfee_lab/**)",
+      "Read(//n/netscratch/<your_lab>/**)",
+      "Read(//n/holylabs/<your_lab>/**)",
       "Bash(module --version)",
       "Bash(module avail *)",
       "WebFetch(domain:docs.rc.fas.harvard.edu)",

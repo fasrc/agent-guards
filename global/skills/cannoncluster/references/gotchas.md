@@ -39,11 +39,12 @@ have bitten real users on Cannon and are worth checking when something
 
 ## Filesystems
 
-- **Lustre quota errors are cryptic.** The kernel returns generic write
+- **Quota errors are cryptic.** The kernel returns generic write
   failures, not "quota exceeded". When `cp`/`tar`/`rsync` fails weirdly,
-  check quotas first.
+  check quotas first with `quota` (see `scripts/check_quota.sh`;
+  https://docs.rc.fas.harvard.edu/kb/checking-quota-and-usage/).
 - **`du -sh` is slow on Lustre with many files** — use `lfs find` /
-  `lfs quota` / `df`.
+  `quota` / `df`.
 - **Don't bulk-tar from a login node.** Bulk file ops hammer the
   metadata server. Move to compute first.
 - **netscratch has a 90-day sliding purge.** Migrate files you want to
@@ -94,9 +95,9 @@ have bitten real users on Cannon and are worth checking when something
   must distinguish "absent" from "unreadable". See
   `scripts/tally_claude_users.sh` for the right pattern.
 - **Lab fs ACLs.** Group-readable doesn't always mean world-readable
-  — and Justina's `vogelsberger_lab` primary group + `finkbeiner_lab`
-  secondary is a common pattern. Check `id <user>` to confirm before
-  assuming access.
+  — a user having one lab as their primary group and another as a
+  secondary group (e.g. via a joint appointment or collaboration) is a
+  common pattern. Check `id <user>` to confirm before assuming access.
 - **NFS vs Lustre permission semantics differ.** `chmod` on netscratch
   (NFS) and holylfs06 (Lustre) propagate ACLs slightly differently;
   if a file "should" be readable but isn't, try recursive chmod
