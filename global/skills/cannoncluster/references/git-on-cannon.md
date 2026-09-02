@@ -46,11 +46,25 @@ account's `CLAUDE.md` FASSE check).
 
 ### Cannon: SSH is the recommended protocol
 
+Generate an SSH key pair (ed25519 is recommended for security and performance):
+
 ```bash
-ssh-keygen -t ed25519                    # accept defaults; no need to add to ssh-agent
-cat ~/.ssh/id_ed25519.pub                # paste into GitHub → Settings → SSH keys
-ssh -T git@github.com                    # verify
+ssh-keygen -t ed25519 -C "your_email@example.com"    # ALWAYS use a strong passphrase for security
+cat ~/.ssh/id_ed25519.pub                           # paste into GitHub → Settings → SSH keys
+ssh -T git@github.com                                # verify connection
 ```
+
+**Security best practices**:
+- **Passphrase protection**: Always use a strong passphrase for SSH keys — this is critical for cluster security
+- **Key management**: Store SSH keys securely and never share private keys
+- **Regular rotation**: Consider rotating SSH keys periodically per your security policy
+
+**Connection endpoints**: Use `login.rc.fas.harvard.edu` as the primary endpoint, or datacenter-specific options `boslogin.rc.fas.harvard.edu` / `holylogin.rc.fas.harvard.edu` if needed. Login sessions are limited to 1 core, 8GB memory, with 5 sessions max per user.
+
+**Troubleshooting authentication**:
+- **Two-factor authentication timing**: If 2FA verification fails, ensure system clock is accurate and retry
+- **Windows/WSL users**: Use Windows Subsystem for Linux or Git Bash; ensure proper SSH agent setup
+- **Connection timeouts**: May indicate network issues or incorrect endpoints — verify hostname and try alternate datacenter endpoints
 
 ```bash
 git clone git@github.com:<owner>/<repo>.git
@@ -59,10 +73,14 @@ git remote set-url origin git@github.com:<owner>/<repo>.git
 git remote -v                            # confirm
 ```
 
-For the `gh` CLI specifically (browser-based OAuth):
+For the GitHub CLI (`gh`) - **note that `gh` is not available on FASRC clusters by default and must be installed by users**:
 
 ```bash
-module load gh
+# Install gh CLI first (example methods):
+# - Download from https://github.com/cli/cli/releases
+# - Use conda/mamba: mamba install gh --channel conda-forge
+# - Or other installation method per your preference
+
 gh auth login
 ```
 
@@ -71,39 +89,76 @@ Access Token at github.com → Settings → Developer settings → Tokens
 (classic) with `repo`, `read:org`, `workflow` scopes, then
 `echo "ghp_xxxxx" | gh auth login --with-token`.
 
+### SSH ControlMaster for performance optimization
+
+For frequent Git operations, SSH ControlMaster provides significant performance benefits through connection multiplexing and single sign-on. This is especially valuable on Cannon where network latency can impact Git workflows.
+
+**Benefits**:
+- Faster subsequent Git operations (no repeated authentication)
+- Single authentication for multiple SSH connections
+- Reduced network overhead for Git push/pull operations
+
+**Setup**: Add to your `~/.ssh/config`:
+
+```bash
+Host cannon login.rc.fas.harvard.edu boslogin.rc.fas.harvard.edu holylogin.rc.fas.harvard.edu
+    ControlMaster auto
+    ControlPath ~/.ssh/control-%r@%h:%p
+    ControlPersist 600
+    ServerAliveInterval 30
+    ServerAliveCountMax 3
+```
+
+**Background connection**: For long Git sessions, establish a background master connection:
+
+```bash
+ssh -CX -o ServerAliveInterval=30 -fN login.rc.fas.harvard.edu
+```
+
+**Important considerations**:
+- All connections depend on the master connection staying alive
+- X11 forwarding (`-X`) may not work properly with ControlMaster
+- Close background connections when done: `ssh -O exit login.rc.fas.harvard.edu`
+
 ### FASSE: SSH is unavailable — use HTTPS with a PAT
 
 Per FASRC's docs (https://docs.rc.fas.harvard.edu/kb/git-and-github/),
 **FASSE does not allow the SSH protocol** for git. Use HTTPS with a
 GitHub personal access token instead:
 
-1. Create a fine-grained PAT with at least Read (or Read and write)
-   access to repository "Contents" (a classic token works too if the
-   remote doesn't support fine-grained tokens).
-2. Clone or repoint the remote with the token embedded:
+1. **Create a Personal Access Token**:
+   - **Fine-grained PATs** (recommended): Grant specific repository access with "Contents" (read/write) and "Metadata" (read) permissions
+   - **Classic tokens**: Use `repo` scope for private repositories, `public_repo` for public repositories only
+   - Both token types work; fine-grained offers better security through limited scope
+
+2. **Clone or configure remote with embedded token**:
    ```bash
    git clone https://<username>:<PAT>@github.com/<owner>/<repo>.git
    # or, for an existing clone:
    git remote set-url origin https://<username>:<PAT>@github.com/<owner>/<repo>.git
    ```
-3. **Keep the repo somewhere private** (e.g. `$HOME`, not a
-   group-readable path) — the PAT is stored in plaintext in
-   `.git/config` once embedded in the remote URL this way. Treat it
-   like any other credential per the account's `CLAUDE.md` Security
-   Rules; don't let it end up in a shared log, job script, or a repo
-   that gets committed/pushed.
 
-If GitHub/GitLab/other external repos are unreachable from FASSE, set
-the FASSE proxy (https://docs.rc.fas.harvard.edu/kb/proxy-settings/):
+3. **Critical security considerations**:
+   - **Private storage required**: Keep repositories in `$HOME`, your lab folder (`/n/holylabs/<lab_group>/`), or netscratch location (`/n/netscratch/<lab_group>/`) as appropriate for your research workflow
+   - **Plaintext exposure**: PAT is stored in plaintext in `.git/config` and visible to anyone with directory access
+   - **Credential handling**: Treat like any sensitive credential per CLAUDE.md Security Rules
+   - **Audit regularly**: Review and rotate PATs according to your organization's security policy
+
+**Proxy configuration for external repositories**:
+
+If GitHub/GitLab/other external repos are unreachable from FASSE, configure the FASSE proxy (https://docs.rc.fas.harvard.edu/kb/proxy-settings/):
 
 ```bash
 export http_proxy=http://rcproxy.rc.fas.harvard.edu:3128
 export https_proxy=http://rcproxy.rc.fas.harvard.edu:3128
 ```
 
-Add these to `~/.bashrc` for a persistent setup. **Never set this
-proxy on Cannon** — it breaks Cannon's internet access, which doesn't
-need a proxy in the first place.
+For persistent setup, add to `~/.bashrc`. **Critical**: Only use these proxy settings on FASSE nodes — setting this proxy on Cannon will break internet access.
+
+**Troubleshooting proxy issues**:
+- Verify you're on a FASSE node: `hostname` should show FASSE-specific naming
+- Test connectivity: `curl -I https://github.com` should return HTTP headers
+- For Git-specific issues: `git config --global http.proxy http://rcproxy.rc.fas.harvard.edu:3128`
 
 Then identify yourself (either cluster):
 
@@ -114,12 +169,19 @@ git config --global user.email "you@..."
 
 ## Patterns that work especially well on the cluster
 
-### `gh pr checkout <N>` for review in real environment
+### Testing pull requests in cluster environment
+
+For reviewing and testing pull requests in the actual cluster environment:
 
 ```bash
-gh pr checkout 142
+# Method 1: Using git (available by default)
+git fetch origin pull/142/head:pr-142
+git checkout pr-142
 salloc -p test -c 4 --mem=16G -t 2:00:00
 # ... run the PR's tests where they'd actually run ...
+
+# Method 2: Using gh CLI (if installed by user)
+gh pr checkout 142
 ```
 
 This is materially closer to "does this work in production?" than
@@ -135,9 +197,13 @@ break it.
 
 ### Bulk issue triage
 
-`gh issue list --json number,title,labels,createdAt --limit 200 | jq ...`
-beats clicking through the web UI. Claude is fluent at composing
-these queries.
+*Note: Requires installing GitHub CLI (`gh`)*
+
+```bash
+gh issue list --json number,title,labels,createdAt --limit 200 | jq ...
+```
+
+This approach beats clicking through the web UI for repository management. Claude is fluent at composing these queries.
 
 ## What requires explicit user authorization
 
@@ -151,8 +217,8 @@ before doing any of them:
   pushed
 - `git reset --hard`, `git checkout -- .`, `git restore --staged .`,
   `git clean -fd`
-- `gh pr close`, `gh issue close` — affect other people's work
-- `gh repo delete` — irreversible
+- `gh pr close`, `gh issue close` — affect other people's work (*requires gh CLI*)
+- `gh repo delete` — irreversible (*requires gh CLI*)
 
 Asking for confirmation costs ~5 seconds; an unwanted force-push can
 cost a teammate hours. Remember that even after confirmation, the
@@ -164,8 +230,8 @@ outside the session anyway.
 - `git status`, `git diff`, `git log`, `git show`
 - `git add`, `git commit` (creating a new commit; never amending pushed)
 - `git fetch`, `git pull --ff-only`
-- `gh pr view`, `gh pr diff`, `gh pr checks`, `gh pr comments`
-- `gh issue view`, `gh issue list`
+- `gh pr view`, `gh pr diff`, `gh pr checks`, `gh pr comments` (*requires gh CLI*)
+- `gh issue view`, `gh issue list` (*requires gh CLI*)
 
 ## Commit message style
 
@@ -181,7 +247,7 @@ Pre-commit hooks may rewrite or reject your commit. **Don't**
 `--no-verify` unless explicitly authorized — fix the issue and create
 a new commit.
 
-## Hook failures
+## Hook failures and troubleshooting
 
 If a pre-commit hook fails, the commit *did not happen*. So
 `--amend`-ing afterward modifies the *previous* commit (potentially
@@ -192,12 +258,23 @@ losing other people's work). Instead:
 3. `git add` the fix
 4. `git commit` (a new commit, not `--amend`)
 
+**Common troubleshooting scenarios**:
+- **Permission errors**: Ensure hook scripts are executable (`chmod +x .git/hooks/*`)
+- **Missing dependencies**: Install required tools (linters, formatters) in your environment
+- **Timeout on shared storage**: Consider moving repository to home directory for better hook performance
+- **Authentication issues**: For hooks that access remote resources, verify credentials and network connectivity
+- **Windows/WSL line ending issues**: Configure `git config core.autocrlf input` on WSL systems
+
 ## Pull request workflow
 
 ```bash
 # After committing your changes on a branch
 git push -u origin <branch>
 
+# Method 1: Create PR via GitHub web UI (always available)
+# Navigate to GitHub repository and click "Compare & pull request"
+
+# Method 2: Using gh CLI (if installed)
 gh pr create --title "<title>" --body "$(cat <<'EOF'
 ## Summary
 - bullet 1
@@ -210,18 +287,66 @@ EOF
 )"
 ```
 
-Always pass the body via heredoc to preserve formatting. Use a tight
+When using the GitHub CLI, always pass the body via heredoc to preserve formatting. Use a tight
 title (<70 chars), put detail in the body.
+
+## Additional troubleshooting
+
+### Authentication and connectivity issues
+
+**SSH authentication failures**:
+- Verify SSH agent is running: `ssh-add -l`
+- Test SSH connection: `ssh -T git@github.com`
+- Check SSH key permissions: `chmod 600 ~/.ssh/id_ed25519`
+- For passphrase issues: `ssh-add ~/.ssh/id_ed25519`
+
+**HTTPS/PAT issues**:
+- Verify token hasn't expired in GitHub settings
+- Ensure token has correct scopes for the operation
+- Check if repository URL includes the token: `git remote -v`
+- For proxy issues on FASSE: verify proxy environment variables are set correctly
+
+**Two-factor authentication (2FA)**:
+- Ensure system time is synchronized (important for TOTP codes)
+- Use app-generated codes rather than SMS when possible
+- For SSH keys: 2FA doesn't affect SSH key authentication (only web and HTTPS)
+
+### Performance and storage issues
+
+**Large repository operations**:
+- Use compute nodes for large clones: `salloc -p test -t 2:00:00`
+- Consider shallow clones for large histories: `git clone --depth 1`
+- Use `git fetch --unshallow` later if full history is needed
+
+**Cross-platform development**:
+- **Windows/WSL**: Configure line endings properly (`git config core.autocrlf input`)
+- **File permissions**: Be aware of executable bit differences between Windows and Unix
+- **Path length limits**: Windows has shorter path limits than Unix systems
 
 ## Cluster-specific extras
 
-- **Clone repos to `~/`**, not to `/n/holylfs06/...` — small repos
-  fit fine in your home tier and avoid lab quota pressure.
-- **Pre-commit hooks on Lustre** can be slow because of metadata-op
-  overhead. If a repo is unbearable, move it to `~/` or to a faster
-  tier (`/n/holylabs/...`).
-- **`gh repo clone <repo>`** gives you the same as `git clone` plus
-  sets up the remote correctly for `gh` commands.
-- **On FASSE**, `gh` itself still needs GitHub reachability — if
-  `gh auth login`/`gh` commands fail to reach github.com, set the
-  FASSE proxy above before assuming it's an auth problem.
+### Repository storage recommendations
+
+- **Home directory (`~/`)**: Best for personal repositories and small projects — avoids lab quota pressure and provides fast metadata operations
+- **Lab storage (`/n/holylabs/<lab_group>/`)**: Use for shared research repositories that need lab-wide access and long-term retention
+- **Netscratch (`/n/netscratch/<lab_group>/`)**: Only for temporary development work — remember the 90-day purge policy
+
+### Performance considerations
+
+- **Pre-commit hooks on shared storage** can be slow due to network and metadata operation overhead. For repositories with extensive hooks, consider:
+  - Moving to home directory for better performance
+  - Using local or faster storage tiers for active development
+  - Caching hook dependencies locally
+
+### Login node resource limits
+
+Login nodes are shared resources with strict limits:
+- **1 core, 8GB memory maximum per session**
+- **5 sessions maximum per user**  
+- **No intensive Git operations** — use `salloc` for large repository operations (cloning large repos, extensive history operations)
+
+### Useful tools and resources
+
+- **`gh repo clone <repo>`** (*requires installing gh CLI*): Provides same functionality as `git clone` plus sets up remote correctly for subsequent `gh` commands
+- **FASRC User_Codes repository**: Community-contributed examples and workflows at https://github.com/fasrc/User_Codes
+- **On FASSE**: `gh` commands (if installed) require GitHub reachability — if `gh auth login` or other `gh` commands fail, configure the FASSE proxy before troubleshooting authentication
