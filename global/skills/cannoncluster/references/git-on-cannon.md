@@ -27,7 +27,9 @@ What actually works:
   unaffected — do all of this from Claude Code freely.
 - **For push/PR/fetch against a private or write-protected repo**,
   either (a) switch the remote to HTTPS with a personal access token
-  (PAT) — see below, which doesn't touch `~/.ssh` — or (b) have the
+  (PAT) — see below and
+  [`claude-code-github-pat-setup.md`](claude-code-github-pat-setup.md),
+  which doesn't touch `~/.ssh` — or (b) have the
   human run the SSH-authenticated step themselves, outside Claude
   Code, and tell the agent when it's done (this is what worked in
   practice: Claude Code committed locally on a branch, the human
@@ -46,25 +48,24 @@ account's `CLAUDE.md` FASSE check).
 
 ### Cannon: SSH is the recommended protocol
 
-Generate an SSH key pair (ed25519 is recommended for security and performance):
+Generate an SSH key pair on the cluster (GitHub recommends ed25519):
 
 ```bash
-ssh-keygen -t ed25519 -C "your_email@example.com"    # ALWAYS use a strong passphrase for security
+ssh-keygen -t ed25519 -C "your_email@example.com"    # passphrase: see the tradeoff below
 cat ~/.ssh/id_ed25519.pub                           # paste into GitHub → Settings → SSH keys
 ssh -T git@github.com                                # verify connection
 ```
 
-**Security best practices**:
-- **Passphrase protection**: Always use a strong passphrase for SSH keys — this is critical for cluster security
-- **Key management**: Store SSH keys securely and never share private keys
-- **Regular rotation**: Consider rotating SSH keys periodically per your security policy
-
-**Connection endpoints**: Use `login.rc.fas.harvard.edu` as the primary endpoint, or datacenter-specific options `boslogin.rc.fas.harvard.edu` / `holylogin.rc.fas.harvard.edu` if needed. Login sessions are limited to 1 core, 8GB memory, with 5 sessions max per user.
-
-**Troubleshooting authentication**:
-- **Two-factor authentication timing**: If 2FA verification fails, ensure system clock is accurate and retry
-- **Windows/WSL users**: Use Windows Subsystem for Linux or Git Bash; ensure proper SSH agent setup
-- **Connection timeouts**: May indicate network issues or incorrect endpoints — verify hostname and try alternate datacenter endpoints
+**Passphrase tradeoff**: FASRC's git page
+(https://docs.rc.fas.harvard.edu/kb/git-and-github/) says this key
+does not need `ssh-agent`. A passphrase with no agent means a prompt on
+every push and fetch, and a non-interactive Claude Code Bash call
+cannot answer that prompt. Choose one: a key with no passphrase that
+lives only in your cluster `~/.ssh`, or a passphrase plus an
+`ssh-agent` that the human starts outside Claude Code. Never share the
+private key (the file without `.pub`). Login-node endpoints and
+per-session limits are under "Login node resource limits" below; they
+concern logging *into* Cannon, not git.
 
 ```bash
 git clone git@github.com:<owner>/<repo>.git
@@ -73,52 +74,41 @@ git remote set-url origin git@github.com:<owner>/<repo>.git
 git remote -v                            # confirm
 ```
 
-For the GitHub CLI (`gh`) - **note that `gh` is not available on FASRC clusters by default and must be installed by users**:
+For the GitHub CLI (`gh`): FASRC's docs do not say whether `gh` is
+installed, and earlier versions of this file assumed an Lmod module.
+Check before assuming either way:
 
 ```bash
-# Install gh CLI first (example methods):
-# - Download from https://github.com/cli/cli/releases
-# - Use conda/mamba: mamba install gh --channel conda-forge
-# - Or other installation method per your preference
+command -v gh || module spider gh      # a module hit → module load gh
+```
 
+If neither finds it, the user installs it. A package install is an
+Approval Gate in CLAUDE.md — show what will be installed and confirm
+first. Nothing in this file *requires* `gh`; every `gh` example has a
+plain-`git` or web-UI alternative.
+
+```bash
+# Option 1: static binary from https://github.com/cli/cli/releases, unpacked into ~/bin
+# Option 2: inside an *activated* vanilla mamba env (never base):
+#   mamba install -y -c conda-forge gh
 gh auth login
 ```
 
 If a headless session can't open a browser: generate a Personal
 Access Token at github.com → Settings → Developer settings → Tokens
-(classic) with `repo`, `read:org`, `workflow` scopes, then
-`echo "ghp_xxxxx" | gh auth login --with-token`.
+(classic) with the `repo`, `read:org`, and `gist` scopes (`gh auth
+login --help` lists these as the minimum; add `workflow` only if you
+push workflow files), then `echo "ghp_xxxxx" | gh auth login --with-token`.
 
-### SSH ControlMaster for performance optimization
+### SSH ControlMaster (laptop-side only — nothing to do on the cluster)
 
-For frequent Git operations, SSH ControlMaster provides significant performance benefits through connection multiplexing and single sign-on. This is especially valuable on Cannon where network latency can impact Git workflows.
-
-**Benefits**:
-- Faster subsequent Git operations (no repeated authentication)
-- Single authentication for multiple SSH connections
-- Reduced network overhead for Git push/pull operations
-
-**Setup**: Add to your `~/.ssh/config`:
-
-```bash
-Host cannon login.rc.fas.harvard.edu boslogin.rc.fas.harvard.edu holylogin.rc.fas.harvard.edu
-    ControlMaster auto
-    ControlPath ~/.ssh/control-%r@%h:%p
-    ControlPersist 600
-    ServerAliveInterval 30
-    ServerAliveCountMax 3
-```
-
-**Background connection**: For long Git sessions, establish a background master connection:
-
-```bash
-ssh -CX -o ServerAliveInterval=30 -fN login.rc.fas.harvard.edu
-```
-
-**Important considerations**:
-- All connections depend on the master connection staying alive
-- X11 forwarding (`-X`) may not work properly with ControlMaster
-- Close background connections when done: `ssh -O exit login.rc.fas.harvard.edu`
+FASRC's ControlMaster page
+(https://docs.rc.fas.harvard.edu/kb/using-ssh-controlmaster-for-single-sign-on/)
+describes a `~/.ssh/config` on the user's **laptop**, so repeated
+logins to the cluster reuse one authenticated connection. It does not
+speed up git between the cluster and GitHub, and an on-cluster Claude
+Code session cannot edit `~/.ssh` anyway (see the sandbox gotcha). If
+the human wants it, they set it up on their laptop per that page.
 
 ### FASSE: SSH is unavailable — use HTTPS with a PAT
 
@@ -139,10 +129,22 @@ GitHub personal access token instead:
    ```
 
 3. **Critical security considerations**:
-   - **Private storage required**: Keep repositories in `$HOME`, your lab folder (`/n/holylabs/<lab_group>/`), or netscratch location (`/n/netscratch/<lab_group>/`) as appropriate for your research workflow
-   - **Plaintext exposure**: PAT is stored in plaintext in `.git/config` and visible to anyone with directory access
-   - **Credential handling**: Treat like any sensitive credential per CLAUDE.md Security Rules
-   - **Audit regularly**: Review and rotate PATs according to your organization's security policy
+   - **Keep a PAT-embedded clone in `$HOME` only.** The token sits in
+     plaintext in `.git/config`, so anyone who can read the directory
+     can read it. FASRC's rule is "a secure location, e.g. your home
+     directory". Lab folders (`/n/holylabs/<lab_group>/`) and netscratch
+     (`/n/netscratch/<lab_group>/`) are group-readable by design — never
+     put a clone with a token in its remote URL there.
+   - **Better: don't leave the token in the URL at all.** Clone with it,
+     then reset the remote to the plain URL and pass the token inline
+     per command. That is the workflow in
+     [`claude-code-github-pat-setup.md`](claude-code-github-pat-setup.md),
+     and it is safe on any tier.
+   - **Credential handling**: Treat like any sensitive credential per
+     CLAUDE.md Security Rules — `git remote -v` prints the token, so
+     keep that output out of logs, job scripts, and transcripts.
+   - **Audit regularly**: Review and rotate PATs according to your
+     organization's security policy
 
 **Proxy configuration for external repositories**:
 
@@ -156,9 +158,13 @@ export https_proxy=http://rcproxy.rc.fas.harvard.edu:3128
 For persistent setup, add to `~/.bashrc`. **Critical**: Only use these proxy settings on FASSE nodes — setting this proxy on Cannon will break internet access.
 
 **Troubleshooting proxy issues**:
-- Verify you're on a FASSE node: `hostname` should show FASSE-specific naming
-- Test connectivity: `curl -I https://github.com` should return HTTP headers
-- For Git-specific issues: `git config --global http.proxy http://rcproxy.rc.fas.harvard.edu:3128`
+- Confirm you're on FASSE before setting the proxy. `hostname` is only
+  conclusive on login nodes (`fasselogin*`): FASRC's own proxy page
+  shows a FASSE compute node named `holy7c26512`, which looks like a
+  Cannon node. Two better tells: `salloc` is disabled on FASSE, and
+  `curl -I https://github.com` fails there until the proxy is set.
+- Test connectivity after setting it: `curl -I https://github.com` should return HTTP headers
+- For Git-specific issues: `git config --global http.proxy http://rcproxy.rc.fas.harvard.edu:3128` (safe as a global setting on FASSE — its home directory is separate from Cannon's)
 
 Then identify yourself (either cluster):
 
@@ -177,10 +183,10 @@ For reviewing and testing pull requests in the actual cluster environment:
 # Method 1: Using git (available by default)
 git fetch origin pull/142/head:pr-142
 git checkout pr-142
-salloc -p test -c 4 --mem=16G -t 2:00:00
+salloc -p test -c 4 --mem=16G -t 2:00:00   # Cannon only: FASSE has no salloc, use a FASSE OOD shell
 # ... run the PR's tests where they'd actually run ...
 
-# Method 2: Using gh CLI (if installed by user)
+# Method 2: Using gh CLI (if available — see setup above)
 gh pr checkout 142
 ```
 
@@ -215,8 +221,9 @@ before doing any of them:
   is safer but still rewrites the remote)
 - `git rebase -i` / `git commit --amend` after the commit has been
   pushed
-- `git reset --hard`, `git checkout -- .`, `git restore --staged .`,
-  `git clean -fd`
+- `git reset --hard`, `git checkout -- .`, `git restore .`,
+  `git clean -fd` (`git restore --staged .` only unstages; the working
+  tree is untouched, so it is safe)
 - `gh pr close`, `gh issue close` — affect other people's work (*requires gh CLI*)
 - `gh repo delete` — irreversible (*requires gh CLI*)
 
@@ -230,7 +237,7 @@ outside the session anyway.
 - `git status`, `git diff`, `git log`, `git show`
 - `git add`, `git commit` (creating a new commit; never amending pushed)
 - `git fetch`, `git pull --ff-only`
-- `gh pr view`, `gh pr diff`, `gh pr checks`, `gh pr comments` (*requires gh CLI*)
+- `gh pr view`, `gh pr view --comments`, `gh pr diff`, `gh pr checks` (*requires gh CLI*; `gh pr comments` does not exist, and `gh pr comment` — singular — **posts** a comment)
 - `gh issue view`, `gh issue list` (*requires gh CLI*)
 
 ## Commit message style
@@ -259,11 +266,10 @@ losing other people's work). Instead:
 4. `git commit` (a new commit, not `--amend`)
 
 **Common troubleshooting scenarios**:
-- **Permission errors**: Ensure hook scripts are executable (`chmod +x .git/hooks/*`)
-- **Missing dependencies**: Install required tools (linters, formatters) in your environment
-- **Timeout on shared storage**: Consider moving repository to home directory for better hook performance
-- **Authentication issues**: For hooks that access remote resources, verify credentials and network connectivity
-- **Windows/WSL line ending issues**: Configure `git config core.autocrlf input` on WSL systems
+- **Permission errors**: a hook script without the executable bit is skipped or fails. `chmod` is an Approval Gate in CLAUDE.md — name the exact file (`chmod +x .git/hooks/pre-commit`, not `.git/hooks/*`) and confirm first
+- **Missing dependencies**: hooks need their linters and formatters on `PATH` — install them inside the activated env (a package install is an Approval Gate)
+- **Slow hooks on Lustre**: see "Performance considerations" below
+- **Authentication issues**: hooks that reach GitHub obey the same SSH/HTTPS rules as above (plus the proxy on FASSE)
 
 ## Pull request workflow
 
@@ -294,59 +300,52 @@ title (<70 chars), put detail in the body.
 
 ### Authentication and connectivity issues
 
-**SSH authentication failures**:
-- Verify SSH agent is running: `ssh-add -l`
-- Test SSH connection: `ssh -T git@github.com`
-- Check SSH key permissions: `chmod 600 ~/.ssh/id_ed25519`
-- For passphrase issues: `ssh-add ~/.ssh/id_ed25519`
+**SSH authentication failures** (Cannon only). The human runs these
+outside Claude Code: the agent cannot reach `~/.ssh`, and `chmod` is
+an Approval Gate.
+- Test the GitHub connection: `ssh -T git@github.com`
+- The private key must be owner-only: `ls -l ~/.ssh/id_ed25519` should show `-rw-------`; if not, `chmod 600 ~/.ssh/id_ed25519`
+- If the key has a passphrase, load it into an agent: `ssh-add ~/.ssh/id_ed25519`, then `ssh-add -l` to confirm
+- GitHub 2FA does not apply to SSH keys; it affects only the web UI and HTTPS, where a PAT replaces the password. FASRC's OpenAuth 2FA is a different system and affects only logging *into* the cluster
 
 **HTTPS/PAT issues**:
 - Verify token hasn't expired in GitHub settings
-- Ensure token has correct scopes for the operation
-- Check if repository URL includes the token: `git remote -v`
-- For proxy issues on FASSE: verify proxy environment variables are set correctly
-
-**Two-factor authentication (2FA)**:
-- Ensure system time is synchronized (important for TOTP codes)
-- Use app-generated codes rather than SMS when possible
-- For SSH keys: 2FA doesn't affect SSH key authentication (only web and HTTPS)
+- Ensure token has correct scopes/permissions for the operation
+- Check whether the remote URL embeds the token: `git remote -v` (treat that output as a secret)
+- For proxy issues on FASSE: verify `http_proxy`/`https_proxy` are set (see above)
 
 ### Performance and storage issues
 
 **Large repository operations**:
-- Use compute nodes for large clones: `salloc -p test -t 2:00:00`
+- Clone large repos from a compute node, not a login node: `salloc -p test -c 2 --mem=8G -t 2:00:00` (Cannon; FASSE has no `salloc` — use a FASSE OOD shell)
 - Consider shallow clones for large histories: `git clone --depth 1`
 - Use `git fetch --unshallow` later if full history is needed
-
-**Cross-platform development**:
-- **Windows/WSL**: Configure line endings properly (`git config core.autocrlf input`)
-- **File permissions**: Be aware of executable bit differences between Windows and Unix
-- **Path length limits**: Windows has shorter path limits than Unix systems
 
 ## Cluster-specific extras
 
 ### Repository storage recommendations
 
-- **Home directory (`~/`)**: Best for personal repositories and small projects — avoids lab quota pressure and provides fast metadata operations
-- **Lab storage (`/n/holylabs/<lab_group>/`)**: Use for shared research repositories that need lab-wide access and long-term retention
-- **Netscratch (`/n/netscratch/<lab_group>/`)**: Only for temporary development work — remember the 90-day purge policy
+- **Home directory (`~/`)**: default for code. Small repos fit in the home tier, avoid lab quota pressure, and home is the only tier private enough for a PAT-embedded remote (see the FASSE section)
+- **Lab storage (`/n/holylabs/<lab_group>/`)**: shared repos the whole lab edits. Group-readable — never with a token in the remote URL
+- **Netscratch (`/n/netscratch/<lab_group>/`)**: throwaway checkouts only — the 90-day purge deletes idle clones
 
 ### Performance considerations
 
-- **Pre-commit hooks on shared storage** can be slow due to network and metadata operation overhead. For repositories with extensive hooks, consider:
-  - Moving to home directory for better performance
-  - Using local or faster storage tiers for active development
-  - Caching hook dependencies locally
+- **Pre-commit hooks on Lustre** (`/n/holylfs*`) can be slow: hooks do many small file reads, and Lustre metadata operations are the bottleneck. If a repo is unbearable there, move the working copy to `~/` or `/n/holylabs/...` and compare
 
 ### Login node resource limits
 
-Login nodes are shared resources with strict limits:
-- **1 core, 8GB memory maximum per session**
-- **5 sessions maximum per user**  
-- **No intensive Git operations** — use `salloc` for large repository operations (cloning large repos, extensive history operations)
+Per FASRC (https://docs.rc.fas.harvard.edu/kb/terminal-access/):
+`login.rc.fas.harvard.edu` lands on a login node in Boston or Holyoke;
+`boslogin.rc.fas.harvard.edu` / `holylogin.rc.fas.harvard.edu` target
+one datacenter. Login nodes are shared, with hard limits:
+- **1 core and 8GB memory per session**
+- **5 sessions maximum per user**
+- **No heavy git operations** — clone large repos or rewrite long histories from a compute node (`salloc` on Cannon; OOD on FASSE)
 
 ### Useful tools and resources
 
-- **`gh repo clone <repo>`** (*requires installing gh CLI*): Provides same functionality as `git clone` plus sets up remote correctly for subsequent `gh` commands
-- **FASRC User_Codes repository**: Community-contributed examples and workflows at https://github.com/fasrc/User_Codes
+- **`gh repo clone <repo>`** (*requires gh CLI*): same as `git clone` plus sets up the remote correctly for subsequent `gh` commands
+- **FASRC User_Codes repository**: FASRC-maintained examples and workflows at https://github.com/fasrc/User_Codes — also the example repo in FASRC's git docs
 - **On FASSE**: `gh` commands (if installed) require GitHub reachability — if `gh auth login` or other `gh` commands fail, configure the FASSE proxy before troubleshooting authentication
+- **Agent-facing PAT walkthrough**: [`claude-code-github-pat-setup.md`](claude-code-github-pat-setup.md) — clone and push from a Claude Code session with a fine-grained PAT, no `gh` required

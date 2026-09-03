@@ -299,13 +299,16 @@ usually makes SSH-based push/pull/fetch unworkable from inside a
 Claude Code session, regardless of approving the sandbox-bypass
 prompt. Local git ops (status/diff/log/add/commit/branch) are
 unaffected. For push/PR against a protected repo, either switch to
-HTTPS+PAT (see the reference doc) or have the human do that one step
-outside the session. Full detail in
+HTTPS+PAT (see
+[`references/claude-code-github-pat-setup.md`](references/claude-code-github-pat-setup.md))
+or have the human do that one step outside the session. Full detail in
 [`references/git-on-cannon.md`](references/git-on-cannon.md#claude-code-sandbox-gotcha-read-this-first).
 
 Patterns that work well on the cluster:
-- `gh pr checkout <N>` to test a teammate's branch in a real cluster
-  environment (closer to production than their laptop)
+- `gh pr checkout <N>` — or `git fetch origin pull/<N>/head:pr-<N>` if
+  `gh` isn't on the cluster (check `command -v gh || module spider gh`)
+  — to test a teammate's branch in a real cluster environment (closer
+  to production than their laptop)
 - Long edit/test/commit loops via tmux or OOD so the session survives
 - Always confirm before push/force-push/history-rewrite — those need
   explicit user authorization
