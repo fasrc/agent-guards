@@ -26,6 +26,10 @@ the session to properly handle GitHub operations.
 Follow FASRC's own instructions for private-repo HTTPS access:
 https://docs.rc.fas.harvard.edu/kb/git-and-github/#Private_repo_HTTPS
 
+**Important**: When creating the token at https://github.com/settings/personal-access-tokens/new, 
+first switch the **Resource owner** to "fasrc" by selecting it from the dropdown menu 
+before proceeding with the scope configuration.
+
 Scope the token to the specific repo(s) needed, with:
 
 - **Read access**: merge queues, metadata, repository hooks, security events
