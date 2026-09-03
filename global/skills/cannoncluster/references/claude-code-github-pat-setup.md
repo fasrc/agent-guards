@@ -8,12 +8,18 @@ concrete, agent-facing companion to
 [Claude Code sandbox gotcha](git-on-cannon.md#claude-code-sandbox-gotcha-read-this-first)
 section first for *why* SSH is not the answer here.
 
-One thing this is **not**: installing Claude Code's own "github"
-plugin (`/plugin` → search "github" → install) is a separate,
-session-convenience integration. It does not provide the `gh` CLI
-binary, and it does not give git itself SSH or HTTPS credentials.
-Everything below uses plain `git` and a PAT — no `gh` install is
-required.
+**Prerequisite**: Claude Code's "github" plugin must be installed for
+this workflow to function properly. If it's not already installed:
+
+1. Run `/plugin` in your Claude Code session
+2. Search for "github" 
+3. Install the GitHub plugin
+
+This plugin provides the necessary integration layer between Claude Code
+and GitHub, even though the actual git operations below use plain `git`
+commands with a PAT. The plugin does not provide the `gh` CLI binary
+or replace the need for proper git credentials, but it is required for
+the session to properly handle GitHub operations.
 
 ## 1. Create a fine-grained PAT with the right scopes
 
