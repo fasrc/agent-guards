@@ -71,12 +71,22 @@ Defaults specific to me — resolve these once and record the results:
   (https://docs.rc.fas.harvard.edu/kb/policy-scratch/), resetting
   timestamps after the fact to avoid deletion is filesystem abuse and
   can trigger administrative action. To keep something, migrate it to
-  a permanent tier instead.
+  a permanent tier instead. **On FASSE**, these Cannon paths don't
+  apply — see
+  https://docs.rc.fas.harvard.edu/kb/fasse/#Your_lab_directory for
+  FASSE's own lab directory conventions (if this account has FASSE
+  access — see the "Who I am" section above).
 - Docs: https://docs.rc.fas.harvard.edu/ · Status:
   https://status.rc.fas.harvard.edu · Portal:
   https://portal.rc.fas.harvard.edu · OOD:
   https://rcood.rc.fas.harvard.edu (needs FASRC VPN —
-  https://vpn.rc.fas.harvard.edu, Cisco AnyConnect, realm `@fasrc`)
+  https://vpn.rc.fas.harvard.edu, Cisco AnyConnect, realm `@fasrc`),
+  general OOD docs at
+  https://docs.rc.fas.harvard.edu/kb/category/ood/. **On FASSE**, OOD
+  access works differently — see
+  https://docs.rc.fas.harvard.edu/kb/fasse/#Open_OnDemand_OOD_Access
+  (if this account has FASSE access — see the "Who I am" section
+  above).
 - Large/external data transfers: prefer Globus
   (https://docs.rc.fas.harvard.edu/kb/globus-file-transfer/) or rclone
   (https://docs.rc.fas.harvard.edu/kb/rclone/) over bulk `scp`/`rsync`
