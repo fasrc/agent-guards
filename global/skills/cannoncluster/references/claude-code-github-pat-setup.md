@@ -189,9 +189,16 @@ mamba install gh --channel conda-forge
 - General installation instructions: https://cli.github.com/
 
 **Authentication Setup:**
+
+Do not `echo` a token into `gh auth login --with-token` — that
+reintroduces the shell-history exposure this guide's PAT-storage steps
+exist to avoid. Reuse the token already stored in step 2
+(`~/.secrets/local.env`) instead:
+
 ```bash
-# For headless sessions, use token-based authentication
-echo "your_github_token_here" | gh auth login --with-token
+TOKEN=$(grep '^GH_TOKEN=' ~/.secrets/local.env | cut -d= -f2-)
+gh auth login --with-token <<< "$TOKEN"
+unset TOKEN
 
 # Verify authentication
 gh auth status

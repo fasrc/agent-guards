@@ -136,6 +136,12 @@ can trigger administrative action.
 straight to a permanent `/n/holylabs/<lab>/<project>/` tier instead,
 and treats netscratch as scratch-only).
 
+Don't scatter job logs, scratch scripts, or debug output into a
+project's working tree by default — route them to `logs/` (as the
+`sbatch` templates already do) or a scratch tier, and remove
+throwaway files once a task is done. See the account's `CLAUDE.md`
+"Workspace Hygiene" section.
+
 ### Always check quota before a >GB write
 
 ```bash

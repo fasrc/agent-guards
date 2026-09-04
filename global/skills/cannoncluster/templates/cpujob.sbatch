@@ -52,4 +52,7 @@ python myscript.py "$@"
 # - For requeue partitions: write idempotent code (resume from
 #   checkpoint, skip already-done work, etc.) and use --open-mode=append.
 # - For long jobs that should survive SSH disconnect during interactive
-#   debugging, use `setsid nohup ... &` instead of sbatch.
+#   debugging, use `setsid nohup ... &` instead of sbatch — see
+#   SKILL.md's "Surviving SSH disconnects" section for the full
+#   redirected form (bare `&` alone sends output to the terminal, not
+#   a log).
