@@ -137,6 +137,13 @@ than letting them silently drift.
 - Do NOT read or relay `.env`, `secrets/`, or credential files unless I ask.
 - Do NOT run `env`, `printenv`, or `set`.
 - Do NOT access `~/.ssh`, `~/.aws`, `~/.kube`, or `~/.gnupg` unless I ask.
+- Do NOT use `~/.git-credentials` or any global git credential helper
+  (`credential.helper=store`/`cache`/etc.) for git authentication in a
+  Claude Code session, even if one is configured on this account — it's
+  reserved for my own personal/interactive shell use. Always
+  authenticate git operations explicitly per-command instead (e.g. a
+  PAT read from a dedicated secrets file and passed inline, per the
+  cluster/project's own git-setup docs if one exists).
 
 ## Approval Gates — Always Ask First
 - `rm -rf`, `chmod`, `chown`, `sudo`
