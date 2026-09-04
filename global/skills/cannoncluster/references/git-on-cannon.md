@@ -84,10 +84,13 @@ For the GitHub CLI (`gh`) - **note that `gh` is not available on FASRC clusters 
 gh auth login
 ```
 
-If a headless session can't open a browser: generate a Personal
-Access Token at github.com → Settings → Developer settings → Tokens
-(classic) with `repo`, `read:org`, `workflow` scopes, then
-`echo "ghp_xxxxx" | gh auth login --with-token`.
+If a headless session can't open a browser, don't pipe a raw token
+into `gh auth login --with-token` (`echo "ghp_xxxxx" | ...` typically
+lands the token in shell history). For a Claude Code session
+specifically, skip `gh auth login` entirely — use the direct PAT+git
+workflow in
+[`claude-code-github-pat-setup.md`](claude-code-github-pat-setup.md),
+the canonical setup for this account.
 
 ### SSH ControlMaster for performance optimization
 

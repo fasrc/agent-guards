@@ -33,7 +33,10 @@ have bitten real users on Cannon and are worth checking when something
   interactive sessions.
 - **SSH disconnect kills `salloc` + everything under it.** `setsid
   nohup ... &` survives SSH close, but does *not* survive the salloc
-  expiring. Size the alloc time generously.
+  expiring. Size the alloc time generously. Always redirect output —
+  `setsid nohup cmd > logs/job.log 2>&1 < /dev/null &` — see
+  `SKILL.md`'s "Surviving SSH disconnects" section for the full
+  pattern; bare `&` alone sends output to the terminal, not a log.
 - **`scancel` is your friend** — orphaned jobs accumulate; check
   `squeue -u $USER` periodically.
 
@@ -85,9 +88,12 @@ have bitten real users on Cannon and are worth checking when something
 - **Pre-commit hooks may run slow on Lustre** (lots of small file
   reads). Either move the repo to `~/` or selectively skip slow hooks
   with rationale.
-- **`gh auth login` opens a browser.** On a headless cluster session,
-  use `gh auth login --with-token < ~/.gh-token` after generating a
-  PAT in the GitHub web UI.
+- **`gh auth login` opens a browser.** On a headless cluster session
+  (or from inside a Claude Code session), don't read a raw token from
+  an unprotected dotfile like `~/.gh-token` — see
+  `references/claude-code-github-pat-setup.md` for the supported
+  pattern (`~/.secrets/local.env`, `chmod 700`/`600`, value extracted
+  inline per-command, never a bare `export`/`env`/`printenv`/`set`).
 - **FASSE doesn't allow SSH to GitHub at all** — use HTTPS with a PAT
   there instead, and set the FASSE proxy if external repos aren't
   reachable. See `references/git-on-cannon.md`. Don't set that proxy
