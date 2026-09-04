@@ -3,8 +3,12 @@
 This page covers Cannon (Level 2) storage only. If the account also
 has FASSE access (`id -Gn $USER` includes `fasse_users`/`vpn_fasse`)
 and a session is running on a FASSE node, FASSE has its own separate
-storage tiers and policies — see https://docs.rc.fas.harvard.edu/kb/fasse/
-— and Level 3 data must never move between FASSE and Cannon.
+storage tiers and policies — see https://docs.rc.fas.harvard.edu/kb/fasse/,
+and specifically
+https://docs.rc.fas.harvard.edu/kb/fasse/#Your_lab_directory for where
+a FASSE lab's data actually lives (none of the Cannon paths in the
+tier table below apply there) — and Level 3 data must never move
+between FASSE and Cannon.
 
 Cannon has multiple storage tiers with very different policies on
 backup, retention, and quota. The wrong choice causes either lost
@@ -30,6 +34,12 @@ allocation) — check via `quota -g <group> <path>`.
 default below (e.g. some accounts' `CLAUDE.md` defaults derived-data
 outputs straight to a permanent `/n/holylabs/<lab>/<project>/` tier
 instead and treats netscratch as scratch-only).
+
+Don't scatter job logs, scratch scripts, or debug output into a
+project's working tree by default — route them to `logs/` (as the
+`sbatch` templates already do) or a scratch tier, and remove
+throwaway files once a task is done. See the account's `CLAUDE.md`
+"Workspace Hygiene" section.
 
 | You're producing… | Put it in… |
 |---|---|
