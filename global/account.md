@@ -8,9 +8,15 @@
 > first time Claude Code runs against this file in a fresh environment,
 > it should run the discovery commands below, fill their results
 > directly into the relevant bullets, and remove the "run `...`"
-> instructions. Re-run the relevant command and update a bullet whenever
-> that fact actually changes (new lab, new group, new default partition)
-> — don't let it go stale. Never copy resolved values from this file
+> instructions. It should also substitute the resolved primary lab group
+> (below) for any literal `<your_lab>` placeholder found in
+> `~/.claude/settings.local.json` (template at `global/settings.local.json`
+> in this repo) — substitute only that placeholder text; never add,
+> remove, or otherwise change other permission entries in that file as
+> part of this pass. Re-run the relevant command and update a bullet
+> whenever that fact actually changes (new lab, new group, new default
+> partition — re-run the `settings.local.json` substitution too if the
+> lab group changes) — don't let it go stale. Never copy resolved values from this file
 > back into `agent-guards`' `global/CLAUDE.md` template — that file must
 > stay identical for every unprivileged user.
 
