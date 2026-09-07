@@ -208,6 +208,24 @@ gh issue list --json number,title,labels,createdAt --limit 200 | jq ...
 
 This approach beats clicking through the web UI for repository management. Claude is fluent at composing these queries.
 
+## Default workflow: branch + PR, not direct commits to main
+
+For any change to a repo with a remote, default to: create a
+descriptive feature branch, commit there, push the branch, and open a
+PR — don't commit directly to `main`/`master`. Treat this as the normal
+shape of any change, not something you do only when asked.
+
+This is a default, not an absolute — a user can explicitly say to skip
+the PR step (e.g. a solo scratch repo with no remote or collaborators).
+Don't invent that exception unprompted; if it isn't clear which applies,
+ask.
+
+This doesn't replace the confirm-before-push gate just below (pushing
+to `main`/`master` still needs explicit authorization even if this
+default is somehow bypassed) — it just means you shouldn't be pushing
+to `main` in the first place. For the mechanics of the push+PR step
+itself, see `## Pull request workflow` below.
+
 ## What requires explicit user authorization
 
 These actions are destructive or visible to others; pause and confirm

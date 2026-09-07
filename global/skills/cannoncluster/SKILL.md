@@ -313,6 +313,10 @@ Patterns that work well on the cluster:
 - `gh pr checkout <N>` to test a teammate's branch in a real cluster
   environment (closer to production than their laptop)
 - Long edit/test/commit loops via tmux or OOD so the session survives
+- Default to a feature branch + PR for any change — don't commit
+  directly to `main`/`master` unless the user explicitly says to skip
+  the PR step (see
+  [`references/git-on-cannon.md`](references/git-on-cannon.md#default-workflow-branch--pr-not-direct-commits-to-main))
 - Always confirm before push/force-push/history-rewrite — those need
   explicit user authorization
 
