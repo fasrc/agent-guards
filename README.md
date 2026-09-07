@@ -27,7 +27,12 @@ instead of duplicating it. The global layer itself splits in two:
 `global/CLAUDE.md` is a fixed standard (cluster policy, security rules,
 approval gates) that's identical for every unprivileged account, and
 `global/account.md` holds the identity/storage/partition facts that
-actually vary per account, resolved once and imported automatically. In
+actually vary per account, resolved once and imported automatically. The
+settings files (`global/settings.json`, `global/settings.local.json`,
+`per-project/settings.json`) follow the identical split one layer down —
+universal permission allow/deny rules live in the fixed file, per-account
+storage-path placeholders live in the account-specific file, and
+per-project tool allowances live in the project-specific file. In
 practice this means: no destructive or credential-touching command runs
 without confirmation, storage always lands on the correct tier, and
 every session inherits the same fixed security posture plus this
@@ -46,16 +51,22 @@ project it's working in.
     per-account counterpart: identity, FASSE status, default partition,
     and storage-tier facts, resolved once via a first-run discovery
     pass.
-  - `global/settings.json` — baseline Claude Code settings.
-  - `global/settings.local.json` — example permission allow/deny
-    lists.
+  - `global/settings.json` — baseline Claude Code settings, plus the
+    universal permission allow/deny list (fixed, no placeholders).
+  - `global/settings.local.json` — the per-account permission
+    counterpart to `global/settings.json`: only the placeholder
+    entries that vary per account.
   - `global/skills/cannoncluster/` — the maintained skill for
     Cannon/FASSE mechanics (SLURM, filesystem tiers, git/GitHub
     setup), with `references/` (deeper per-topic docs), `scripts/`
     (standalone bash helpers), and `templates/` (ready-to-edit
     `sbatch` scripts).
-- `per-project/` — `per-project/CLAUDE.md`, a template for a single
-  project's root `CLAUDE.md` on Cannon.
+- `per-project/` — templates for a single project's own repo:
+  - `per-project/CLAUDE.md` — a template for that project's root
+    `CLAUDE.md` on Cannon.
+  - `per-project/settings.json` — template for that project's own
+    `<repo>/.claude/settings.json`: permission entries specific to
+    that project's tooling.
 
 ## Guardrails & Features by File
 
@@ -104,26 +115,40 @@ must be resolved once (not re-derived every session):
   storage-tier paths (`/n/holylabs/<lab>/`, `/n/netscratch/<lab>/`);
   environment-manager preference (conda/mamba vs. `uv`/venv), if any.
 
-### `global/settings.json` — baseline harness config
+The same first-run pass also substitutes the resolved primary lab group
+for any literal `<your_lab>` placeholder in `~/.claude/settings.local.json`
+— a pure text substitution, never a chance to add/remove other
+permission entries (see `global/settings.local.json` below).
+
+### `global/settings.json` — baseline harness config + universal permission list
 
 Security-conservative defaults meant for every account: disables
 telemetry/error reporting/nonessential traffic, scrubs subprocess env
 vars, disables the ability to turn off the permission-approval gate
 (`disableBypassPermissionsMode: "disable"`), denies the
 `filesystem`/`shell`/`puppeteer` MCP servers outright, and restricts
-MCP usage to centrally managed servers only.
-
-### `global/settings.local.json` — concrete permission allow/deny list
-
-The enforcement layer behind the CLAUDE.md prose rules:
-- **Allows**: reads under `/n/holylabs/**`, `/n/netscratch/<lab>/**`,
-  `/n/holylabs/<lab>/**`; `module --version`/`module avail *`;
-  `WebFetch(docs.rc.fas.harvard.edu)`; `pytest *`; `git diff
-  *`/`git status`.
+MCP usage to centrally managed servers only. Also holds the
+enforcement layer behind the CLAUDE.md prose rules that's the same for
+every unprivileged account, no placeholders:
+- **Allows**: reads under `/n/holylabs/**` (broad by design — Unix/
+  Lustre group permissions already gate what's actually readable per
+  lab, so this only avoids a redundant confirmation prompt); `module
+  --version`/`module avail *`; `WebFetch(docs.rc.fas.harvard.edu)`;
+  `git diff *`/`git status`.
 - **Denies**: `sudo *`, `rm -rf *`, `curl/wget | shell`,
   `env`/`printenv`/`set`, `cat ~/.ssh/*`, `ssh *`/`scp *`,
   `npm/pip/apt install *`, and reads of `.env*`, `secrets/**`,
   `~/.ssh/**`, `~/.git-credentials`.
+
+### `global/settings.local.json` — per-account permission counterpart
+
+Mirrors `global/account.md`'s role for permissions: holds only the
+entries that genuinely vary per account. Currently a single allow entry,
+`Read(//n/netscratch/<your_lab>/**)` — `<your_lab>` is resolved by the
+same first-run discovery pass that fills in `account.md` (per
+`global/account.md`'s blockquote and `global/CLAUDE.md`'s
+account-posture check): a pure text substitution of the primary lab
+group, never a chance to add or remove other permission entries.
 
 ### `global/skills/cannoncluster/` — the maintained cluster-mechanics reference
 
@@ -193,3 +218,13 @@ project rules aren't conflicts), Environment, key scripts/entry
 points, Data (incl. explicit Level-3/FASSE sensitivity flagging),
 Containers, and repo-working-conventions. Explicitly not for ad hoc
 `$HOME`-style directories.
+
+### `per-project/settings.json` — per-project permission counterpart
+
+Template for a project's own `<repo>/.claude/settings.json` (shared/
+checked into that project's repo, unlike the personal
+`.claude/settings.local.json`). Holds permission entries specific to
+that project's own tooling — currently an illustrative
+`Bash(pytest *)`, meant to be swapped for whatever the project's
+actual test/lint/build invocation is, matching the tooling named in
+that project's own `per-project/CLAUDE.md` "Overview" section.
