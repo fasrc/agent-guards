@@ -8,19 +8,6 @@ concrete, agent-facing companion to
 [Claude Code sandbox gotcha](git-on-cannon.md#claude-code-sandbox-gotcha-read-this-first)
 section first for *why* SSH is not the answer here.
 
-**Prerequisite**: Claude Code's "github" plugin must be installed for
-this workflow to function properly. If it's not already installed:
-
-1. Run `/plugin` in your Claude Code session
-2. Search for "github" 
-3. Install the GitHub plugin
-
-This plugin provides the necessary integration layer between Claude Code
-and GitHub, even though the actual git operations below use plain `git`
-commands with a PAT. The plugin does not provide the `gh` CLI binary
-or replace the need for proper git credentials, but it is required for
-the session to properly handle GitHub operations.
-
 ## 1. Create a fine-grained PAT with the right scopes
 
 Follow FASRC's own instructions for private-repo HTTPS access:
@@ -37,6 +24,11 @@ Scope the token to the specific repo(s) needed, with:
 
 - **Read access**: merge queues, metadata, repository hooks, security events
 - **Read & write access**: actions, agent tasks, code, code quality, commit statuses, discussions, issues, pull requests, workflows
+
+A classic (non-fine-grained) token also works if you'd rather use one:
+`repo` scope for private repos, `public_repo` for public-only. Fine-grained
+is still preferred here for its narrower blast radius, but both work with
+the rest of this workflow unchanged.
 
 ## 2. Store the PAT where Claude can reach it, without it ever appearing in chat
 
@@ -153,74 +145,89 @@ authorization. Confirm directly with the human, in the conversation,
 before proceeding — and never run `env`, `printenv`, or `set` to
 "check," since those are off-limits regardless of the circumstances.
 
-## GitHub CLI vs PAT Authentication Comparison
+## Alternatives for a human's own interactive use (not for Claude Code sessions)
 
-### Why PAT Authentication is Recommended for Agents
+Everything above is the required workflow for Claude Code itself, on
+either cluster. If you — the human — want SSH or the GitHub CLI for
+your own interactive convenience *outside* a Claude Code session, both
+remain viable; Claude just shouldn't attempt either itself (SSH per
+[the sandbox gotcha](git-on-cannon.md#claude-code-sandbox-gotcha-read-this-first);
+GitHub CLI because its OAuth login flow doesn't work headlessly, and it
+still needs a PAT under the hood for any non-interactive auth anyway —
+so it adds an install/config step without removing the need for
+anything in this file).
 
-Based on comprehensive security analysis, **PAT authentication is strongly recommended over GitHub CLI authentication** for Claude Code agents on FAS RC clusters. Here's why:
+### SSH (Cannon only — FASSE blocks the SSH protocol for git entirely)
 
-**Fundamental Incompatibilities:**
-- **Claude Code Sandbox**: SSH-based GitHub CLI operations are blocked by sandbox restrictions on `~/.ssh` access
-- **Headless Environment**: GitHub CLI's browser-based OAuth flow doesn't work in cluster sessions
-- **FASSE Restrictions**: SSH completely blocked at network level, forcing HTTPS+PAT anyway
-- **Installation Overhead**: GitHub CLI not pre-installed on FASRC clusters, requires manual setup
+Generate a key and register it with GitHub:
 
-**Security Model Conflicts:**
-- Claude Code's security framework blocks environment variable access (`env`/`printenv`/`set`)
-- Permission deny lists specifically restrict SSH operations and credential file access
-- Even when GitHub CLI is installed, it ultimately requires PAT tokens for agent scenarios
-
-**Bottom Line**: GitHub CLI adds complexity without security benefits and has fundamental compatibility issues with Claude Code's sandbox model.
-
-### If You Still Want to Use GitHub CLI
-
-Despite the recommendation against it, if you need GitHub CLI for specific workflows, here's how to set it up:
-
-**Installation via Conda (Recommended for Clusters):**
 ```bash
-# Create a dedicated environment for GitHub CLI
+ssh-keygen -t ed25519 -C "your_email@example.com"    # ALWAYS use a strong passphrase
+cat ~/.ssh/id_ed25519.pub                            # paste into GitHub → Settings → SSH keys
+ssh -T git@github.com                                # verify connection
+git clone git@github.com:<owner>/<repo>.git
+```
+
+Connect via `login.rc.fas.harvard.edu`, or the datacenter-specific
+`boslogin.rc.fas.harvard.edu` / `holylogin.rc.fas.harvard.edu` if
+needed (login sessions: 1 core, 8GB memory, 5 sessions max per user).
+For frequent use, SSH ControlMaster avoids re-authenticating on every
+connection — add to `~/.ssh/config`:
+
+```
+Host cannon login.rc.fas.harvard.edu boslogin.rc.fas.harvard.edu holylogin.rc.fas.harvard.edu
+    ControlMaster auto
+    ControlPath ~/.ssh/control-%r@%h:%p
+    ControlPersist 600
+    ServerAliveInterval 30
+    ServerAliveCountMax 3
+```
+
+For a long session, establish a background master connection with
+`ssh -CX -o ServerAliveInterval=30 -fN login.rc.fas.harvard.edu`, and
+close it when done (`ssh -O exit login.rc.fas.harvard.edu`) — note X11
+forwarding may not work well through a ControlMaster connection.
+
+**Troubleshooting**:
+- `ssh-add -l` confirms the agent is running and holding your key;
+  `chmod 600 ~/.ssh/id_ed25519` if permissions get rejected; retry
+  `ssh-add ~/.ssh/id_ed25519` if it keeps prompting for a passphrase.
+- 2FA failures are usually a system clock issue (verify it's synced) —
+  prefer app-generated codes over SMS. Note 2FA doesn't affect SSH key
+  auth itself, only the web/HTTPS side of your GitHub account.
+- A connection timeout may mean the wrong datacenter endpoint — try an
+  alternate one.
+- **Windows/WSL**: use WSL or Git Bash with a properly configured SSH
+  agent; set `git config core.autocrlf input` to avoid noisy line-ending
+  diffs; be aware Windows has shorter path-length limits and different
+  executable-bit semantics than Unix.
+
+### GitHub CLI (`gh`)
+
+`gh` isn't preinstalled on FASRC clusters. Install via conda/mamba (see
+also https://cli.github.com/ for other methods):
+
+```bash
 mamba create -n github-cli
 source activate github-cli
 mamba install gh --channel conda-forge
 ```
 
-**Alternative Installation Methods:**
-- See official Linux installation guide: https://github.com/cli/cli/blob/trunk/docs/install_linux.md#conda
-- General installation instructions: https://cli.github.com/
-
-**Authentication Setup:**
-
-Do not `echo` a token into `gh auth login --with-token` — that
-reintroduces the shell-history exposure this guide's PAT-storage steps
-exist to avoid. Reuse the token already stored in step 2
-(`~/.secrets/local.env`) instead:
+Then `gh auth login` — this opens a browser, which is fine for an
+interactive human session but won't work headlessly. If you need to
+authenticate without a browser, reuse the PAT from step 2 above rather
+than piping a raw token into the command (`echo "ghp_xxx" | gh auth
+login --with-token` leaks the token into shell history):
 
 ```bash
 TOKEN=$(grep '^GH_TOKEN=' ~/.secrets/local.env | cut -d= -f2-)
 gh auth login --with-token <<< "$TOKEN"
 unset TOKEN
-
-# Verify authentication
 gh auth status
 ```
 
-**Security Considerations for GitHub CLI:**
-- **Authentication Issues**: See https://github.com/cli/cli/issues/13032 for known authentication challenges
-- **Token Requirements**: Even GitHub CLI ultimately requires PAT tokens for headless operation
-- **Manual Reference**: https://cli.github.com/manual/gh_auth_login for authentication options
-- **Sandbox Limitations**: SSH-based operations may still fail in Claude Code sessions
-- **Token Storage**: GitHub CLI stores tokens in its own config files - ensure proper permissions
-
-**If Using GitHub CLI, You Still Need:**
-- A PAT token for authentication (same security requirements as PAT-only approach)
-- Manual installation and environment management
-- Fallback to direct PAT usage when CLI operations fail in sandbox
-
-### Recommendation Summary
-
-**For Agent Operations**: Use PAT authentication as documented in this guide - it's simpler, more secure, and guaranteed to work in all cluster environments.
-
-**For Interactive Use**: GitHub CLI may be useful for human users who need its convenience features, but agents don't benefit from CLI abstractions and should use direct git+PAT operations.
+`gh` stores its own token in its own config files once authenticated —
+give those the same care as any other credential store.
 
 ## Summary checklist
 
@@ -228,5 +235,5 @@ gh auth status
 - [ ] PAT stored in a `chmod 600` file outside any git repo (e.g. `~/.secrets/local.env`)
 - [ ] Claude reads only the variable name first, then the value inline per-command — never via `env`/`printenv`/`set`
 - [ ] Token scrubbed from `.git/config` immediately after clone; passed inline for subsequent push/fetch
-- [ ] Any transcript-exposed token rotated immediately
-- [ ] If using GitHub CLI, understand it still requires PAT tokens and may conflict with Claude Code sandbox
+- [ ] Any transcript-exposed token rotated immediately; PATs also rotated periodically as routine hygiene, not just after a suspected leak
+- [ ] SSH and GitHub CLI are fine for your own interactive use, but Claude Code sessions should always use this PAT workflow instead
