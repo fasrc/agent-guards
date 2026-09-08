@@ -208,6 +208,14 @@ group, never a chance to add or remove other permission entries.
   `unrestricted`) plus exact GPU flag syntax (`--gpus=1`,
   `--gpus=nvidia_h100:1`, `--constraint="a100"`, MIG slices via `-p
   gpu_test --gpus=2`).
+- **`references/performance.md`**: measure-before-you-guess resource
+  sizing via FASRC's `jobstats` tool (`seff` as a sub-minute-job
+  fallback), a correctness-first code/workflow optimization order,
+  thread-count env vars beyond `OMP_NUM_THREADS`
+  (`OPENBLAS`/`MKL`/`NUMEXPR_NUM_THREADS`), aggregating short jobs,
+  spotting orphaned dev-tool processes, and `scrontab` (Cannon's actual
+  cron equivalent) with a list-and-confirm review protocol before
+  editing entries.
 - **`scripts/check_quota.sh`**: wraps `quota` across `$HOME` + every
   group's `/n/holylabs` and `/n/netscratch` (plus extra paths passed
   as args); reminds against purge-dodging via `touch`.

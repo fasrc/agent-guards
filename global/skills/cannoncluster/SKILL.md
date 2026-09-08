@@ -265,7 +265,9 @@ user's job/script "isn't working" on Cannon:
     install --break-system-packages`, etc., are not solutions —
     they're symptom-suppressors. Diagnose root cause.
 
-More edge cases in [`references/gotchas.md`](references/gotchas.md).
+More edge cases in [`references/gotchas.md`](references/gotchas.md). For
+code/resource efficiency, thread-count env vars, and `scrontab` guidance,
+see [`references/performance.md`](references/performance.md).
 
 ## Modules and Python environments
 
