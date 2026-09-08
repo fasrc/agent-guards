@@ -64,8 +64,11 @@ salloc -p gpu --gpus=1 -c 16 --mem=120G -t 4:00:00
 
 ### Choosing a partition
 
-If the user has a privileged partition available (visible in `spart`),
-prefer it — less queue contention, often newer hardware. Otherwise see
+Check this project's `CLAUDE.md` first — if it sets a default partition
+for this project's jobs (see its "Follows global guidance" section),
+that takes precedence. Otherwise, if the user has a privileged
+partition available (visible in `spart`), prefer it — less queue
+contention, often newer hardware. Otherwise see
 [`references/partitions.md`](references/partitions.md) for the public
 partition decision tree (common ones: `sapphire`, `shared`, `gpu`,
 `gpu_h200`, `gpu_test`, `test`, `serial_requeue`, `gpu_requeue`).
@@ -83,7 +86,7 @@ The reliable starting template — fill in and modify, never start blank:
 ```bash
 #!/bin/bash
 #SBATCH -J jobname
-#SBATCH -p PARTITION                # never default — see references/partitions.md
+#SBATCH -p PARTITION                # never default — check this project's CLAUDE.md first, else see references/partitions.md
 #SBATCH -c 2                        # minimum illustrative value — size to the workflow
 #SBATCH --mem=4G                    # default is 100 MB; jobs WILL die without this — minimum illustrative value
 #SBATCH --gpus=1                    # remove if CPU-only
@@ -131,10 +134,12 @@ files to reset their purge clock. Per FASRC policy
 timestamps to dodge the purge after the fact is filesystem abuse and
 can trigger administrative action.
 
-**Check the account's CLAUDE.md first** — it may override this default
-(e.g. some accounts' `CLAUDE.md` defaults derived-data outputs
-straight to a permanent `/n/holylabs/<lab>/<project>/` tier instead,
-and treats netscratch as scratch-only).
+**Check the account's CLAUDE.md and this project's CLAUDE.md first** —
+either may override this default (e.g. some accounts' `CLAUDE.md`
+defaults derived-data outputs straight to a permanent
+`/n/holylabs/<lab>/<project>/` tier instead, and treats netscratch as
+scratch-only; a project's own `CLAUDE.md` "Outputs / derived data for
+this project" section is the more specific override when both exist).
 
 Don't scatter job logs, scratch scripts, or debug output into a
 project's working tree by default — route them to `logs/` (as the
@@ -264,10 +269,14 @@ More edge cases in [`references/gotchas.md`](references/gotchas.md).
 ## Modules and Python environments
 
 Cannon uses Lmod (`module avail`, `module load X`). **Check the
-account's CLAUDE.md first** — some accounts mandate a specific env
-manager (e.g. a *vanilla mamba env only*: `module load python`, then
-`mamba create`, never venv/uv/bare pip/base/miniforge/anaconda). That
-policy overrides the defaults below.
+account's CLAUDE.md and this project's CLAUDE.md first** — some
+accounts mandate a specific env manager (e.g. a *vanilla mamba env
+only*: `module load python`, then `mamba create`, never
+venv/uv/bare pip/base/miniforge/anaconda), and a project may instead
+mandate its own convention (a specific `environment.yml`,
+`pyproject.toml`, or container) via its "Follows global guidance"
+section. A project's own convention takes precedence over both the
+account default and this skill's ask-the-user fallback below.
 
 Absent an account-specific mandate, **ask the user which they'd
 prefer** — stick with conda/mamba or switch to uv — rather than
@@ -319,6 +328,10 @@ Patterns that work well on the cluster:
   [`references/git-on-cannon.md`](references/git-on-cannon.md#default-workflow-branch--pr-not-direct-commits-to-main))
 - Always confirm before push/force-push/history-rewrite — those need
   explicit user authorization
+- For branch naming, commit-message conventions, or required checks
+  beyond this generic branch+PR default, check the project's own
+  `CLAUDE.md` "Working in this repository" section first — it's the
+  documented place for project-specific git conventions.
 
 ## Bundled scripts
 

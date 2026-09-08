@@ -30,10 +30,12 @@ allocation) — check via `quota -g <group> <path>`.
 
 ## How to choose
 
-**Check the account's CLAUDE.md first** — it may override the netscratch
-default below (e.g. some accounts' `CLAUDE.md` defaults derived-data
-outputs straight to a permanent `/n/holylabs/<lab>/<project>/` tier
-instead and treats netscratch as scratch-only).
+**Check the account's CLAUDE.md and this project's CLAUDE.md first** —
+either may override the netscratch default below (e.g. some accounts'
+`CLAUDE.md` defaults derived-data outputs straight to a permanent
+`/n/holylabs/<lab>/<project>/` tier instead and treats netscratch as
+scratch-only; a project's own `CLAUDE.md` "Outputs / derived data for
+this project" section is the more specific override when both exist).
 
 Don't scatter job logs, scratch scripts, or debug output into a
 project's working tree by default — route them to `logs/` (as the

@@ -1,9 +1,12 @@
 # Partition selection on Cannon
 
-Run `spart` to see which partitions you have access to. The user may
-have privileged access (a lab-specific or PI-specific queue) — that
-should always be tried first. Public partitions below are for the
-fall-through case.
+Check the current project's `CLAUDE.md` first — it may set a default
+partition for that project's jobs (see its "Follows global guidance"
+section), which takes precedence over everything below. Otherwise, run
+`spart` to see which partitions you have access to. The user may have
+privileged access (a lab-specific or PI-specific queue) — that should
+always be tried next. Public partitions below are for the fall-through
+case.
 
 This table is a quick-decision aid and can go stale (hardware/limits
 change) — for exact, current time/mem/GPU limits, check the official
