@@ -20,58 +20,46 @@ When editing here, the audience is a *future Claude Code session reading these f
   - `per-project/CLAUDE.md` — a template for that project's root `CLAUDE.md` on Cannon (build/test/lint tooling, entry points, data locations, container definitions). Explicitly not for `$HOME`-style ad hoc working directories.
   - `per-project/settings.json` — template for that project's own `<repo>/.claude/settings.json` (shared/checked into the project's repo, unlike the personal `.claude/settings.local.json`). Holds permission entries specific to that project's own tooling (currently an illustrative `Bash(pytest *)` — swap for whatever the project's actual test/lint/build invocation is, matching its `per-project/CLAUDE.md` "Overview" section).
 
-## The two-tier CLAUDE.md model
+## The three-layer model
 
-This repo encodes a specific architecture for how Claude Code guidance should be layered, and edits should preserve it:
+This repo encodes a specific architecture for how Claude Code guidance should be layered, and edits should preserve it: **Universal**, **Account**, and **Project** — the same three layers `README.md` describes, applied to both `CLAUDE.md` and `settings.json`.
 
-1. **`global/CLAUDE.md`** (deployed as `~/.claude/CLAUDE.md`) is the
-   source of truth for cluster policy, security rules, and approval
-   gates — a fixed standard, identical across every unprivileged
-   account, that governs *every* project the account touches. Account
-   identity (user/groups/cluster membership), storage defaults, and
-   Python environment preference are a per-account layer within this
-   same tier: they live in `global/account.md` (deployed as
-   `~/.claude/account.md`, imported automatically via
-   `@~/.claude/account.md`), resolved once per account rather than
-   hardcoded into the standard.
-2. **`per-project/CLAUDE.md`** (deployed as `<repo>/CLAUDE.md` at the
-   root of a project's own repo) must follow, never contradict,
-   `global/CLAUDE.md`. If a project genuinely needs to diverge (different
-   default partition, different storage tier), the per-project file
-   states the exception explicitly rather than letting behavior silently
-   drift — see the "Follows global guidance" section of
-   `per-project/CLAUDE.md`. A per-project rule that is *stricter* than
-   global/skill guidance (e.g. requiring wrapper scripts instead of the
-   hand-rolled commands the skill demonstrates) is not a contradiction
-   and needs no exception-statement — only a rule that *loosens* a global
-   restriction, or forbids something global guidance requires, is a
-   genuine conflict.
-3. **The `cannoncluster` skill** is the single maintained reference for
-   SLURM/filesystem/git mechanics. Both CLAUDE.md tiers are expected to
-   point to it rather than duplicate its content — if you find
-   cluster-mechanics detail drifting into either CLAUDE.md template, move
-   it into the skill instead.
+1. **Universal** — `global/CLAUDE.md` (deployed as `~/.claude/CLAUDE.md`),
+   `global/settings.json`, and the `cannoncluster` skill
+   (`global/skills/cannoncluster/`). The source of truth for cluster
+   policy, security rules, approval gates, and the enforced permission
+   allow/deny list behind them — a fixed standard, identical across
+   every unprivileged account, that governs *every* project the account
+   touches. No placeholders; never edited per account or per project.
+2. **Account** — `global/account.md` (deployed as `~/.claude/account.md`,
+   imported automatically via `@~/.claude/account.md`) and
+   `global/settings.local.json`. Holds the facts and permission entries
+   that genuinely vary per account (identity, FASSE status, default
+   partition, storage-tier paths, environment-manager preference),
+   resolved once per account rather than hardcoded into the Universal
+   layer.
+3. **Project** — `per-project/CLAUDE.md` (deployed as `<repo>/CLAUDE.md`
+   at the root of a project's own repo) and `per-project/settings.json`.
+   Must follow, never contradict, the Universal layer. If a project
+   genuinely needs to diverge (different default partition, different
+   storage tier), the per-project file states the exception explicitly
+   rather than letting behavior silently drift — see the "Follows global
+   guidance" section of `per-project/CLAUDE.md`. A per-project rule that
+   is *stricter* than global/skill guidance (e.g. requiring wrapper
+   scripts instead of the hand-rolled commands the skill demonstrates) is
+   not a contradiction and needs no exception-statement — only a rule
+   that *loosens* a global restriction, or forbids something global
+   guidance requires, is a genuine conflict.
 
 Reconcile divergences by editing `global/CLAUDE.md`, `global/account.md`,
-or the skill — not by letting per-project copies quietly disagree.
-
-The settings files (`global/settings.json` / `global/settings.local.json` /
-`per-project/settings.json`) follow this exact same split, one layer
-down: `global/settings.json` is the fixed, placeholder-free permission
-baseline (mirrors `global/CLAUDE.md`), `global/settings.local.json`
-holds only the placeholder entries that vary per account (mirrors
-`global/account.md` — the same first-run discovery pass that resolves
-`account.md`'s own placeholders also substitutes `<your_lab>` here, per
-`global/account.md`'s blockquote and `global/CLAUDE.md`'s account-posture
-check), and `per-project/settings.json` holds permission entries
-specific to one project's own tooling (mirrors `per-project/CLAUDE.md`).
-Keep new permission entries in the tier that matches where the
-corresponding `CLAUDE.md` guidance would live, not bundled into whichever
-settings file happens to be open.
+or the skill — not by letting per-project copies quietly disagree. Keep
+new permission entries in the layer that matches where the corresponding
+`CLAUDE.md` guidance would live, not bundled into whichever settings
+file happens to be open.
 
 ## Conventions to preserve when editing
 
-- **Security rules and approval gates are load-bearing, not boilerplate.** Both `global/CLAUDE.md` and `global/settings.json` (the `permissions.deny` list — moved there from `settings.local.json` so the universal denials sit in the placeholder-free file, see "The two-tier CLAUDE.md model" above) independently encode the same denials (no reading `.env`/`secrets/`/SSH keys without being asked, no `env`/`printenv`/`set`, confirmation required for `rm -rf`/`sudo`/`chmod`/`chown`/pipe-to-shell/remote transfers/package installs). If you change one, update the other so the prose policy and the enforced permissions list stay in sync.
+- **Security rules and approval gates are load-bearing, not boilerplate.** Both `global/CLAUDE.md` and `global/settings.json` (the `permissions.deny` list — moved there from `settings.local.json` so the universal denials sit in the placeholder-free file, see "The three-layer model" above) independently encode the same denials (no reading `.env`/`secrets/`/SSH keys without being asked, no `env`/`printenv`/`set`, confirmation required for `rm -rf`/`sudo`/`chmod`/`chown`/pipe-to-shell/remote transfers/package installs). If you change one, update the other so the prose policy and the enforced permissions list stay in sync.
 - **FASSE vs. Cannon separation is a hard rule, repeated deliberately** in `global/CLAUDE.md` and the skill: FASSE is a physically separate Level-3 environment, and Level-3 data must never cross to Cannon or back. Don't collapse this into a single "cluster" concept when editing either file.
 - **Don't state FASRC policy from memory.** `global/CLAUDE.md` has a section specifically warning against asserting quota/retention/security policy without checking the current `docs.rc.fas.harvard.edu/kb/policy-*` page — this repo previously shipped a netscratch `touch`-to-dodge-purge suggestion that turned out to violate actual FASRC policy. Any new guidance about cluster policy added here should link to the authoritative docs rather than assert the rule directly.
 - **Placeholders are intentional — but only in files meant to vary per account/project.** Angle-bracket tokens (`<your_lab>`, `<lab_group>`, `<ENV>`, `<PATH>`) and `> Template for...` blockquote instructions in `global/account.md`, `per-project/CLAUDE.md`, `global/settings.local.json`, and `per-project/settings.json` mark first-run discovery steps meant to be resolved once and written back with concrete values — don't "fix" them by inventing generic defaults that apply to no one. `global/CLAUDE.md` and `global/settings.json` are the exception: both are deliberately placeholder-free and must stay identical across every unprivileged account — anything that would otherwise need a placeholder there belongs in `global/account.md` (for `CLAUDE.md` facts) or `global/settings.local.json` (for permission entries) instead.
