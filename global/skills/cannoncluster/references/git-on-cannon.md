@@ -44,108 +44,34 @@ Cannon and FASSE have different constraints here — pick the section
 that matches where the session is running (`hostname`; see the
 account's `CLAUDE.md` FASSE check).
 
-### Cannon: SSH is the recommended protocol
+### Cannon: SSH is available for a human's own interactive use
 
-Generate an SSH key pair (ed25519 is recommended for security and performance):
-
-```bash
-ssh-keygen -t ed25519 -C "your_email@example.com"    # ALWAYS use a strong passphrase for security
-cat ~/.ssh/id_ed25519.pub                           # paste into GitHub → Settings → SSH keys
-ssh -T git@github.com                                # verify connection
-```
-
-**Security best practices**:
-- **Passphrase protection**: Always use a strong passphrase for SSH keys — this is critical for cluster security
-- **Key management**: Store SSH keys securely and never share private keys
-- **Regular rotation**: Consider rotating SSH keys periodically per your security policy
-
-**Connection endpoints**: Use `login.rc.fas.harvard.edu` as the primary endpoint, or datacenter-specific options `boslogin.rc.fas.harvard.edu` / `holylogin.rc.fas.harvard.edu` if needed. Login sessions are limited to 1 core, 8GB memory, with 5 sessions max per user.
-
-**Troubleshooting authentication**:
-- **Two-factor authentication timing**: If 2FA verification fails, ensure system clock is accurate and retry
-- **Windows/WSL users**: Use Windows Subsystem for Linux or Git Bash; ensure proper SSH agent setup
-- **Connection timeouts**: May indicate network issues or incorrect endpoints — verify hostname and try alternate datacenter endpoints
-
-```bash
-git clone git@github.com:<owner>/<repo>.git
-# converting an existing HTTPS clone to SSH:
-git remote set-url origin git@github.com:<owner>/<repo>.git
-git remote -v                            # confirm
-```
-
-For the GitHub CLI (`gh`) - **note that `gh` is not available on FASRC clusters by default and must be installed by users**:
-
-```bash
-# Install gh CLI first (example methods):
-# - Download from https://github.com/cli/cli/releases
-# - Use conda/mamba: mamba install gh --channel conda-forge
-# - Or other installation method per your preference
-
-gh auth login
-```
-
-If a headless session can't open a browser, don't pipe a raw token
-into `gh auth login --with-token` (`echo "ghp_xxxxx" | ...` typically
-lands the token in shell history). For a Claude Code session
-specifically, skip `gh auth login` entirely — use the direct PAT+git
-workflow in
+Cannon supports SSH-based git auth and the GitHub CLI (`gh auth
+login`) for a human working interactively outside a Claude Code
+session. But per the sandbox gotcha above, **Claude Code sessions
+cannot use SSH reliably regardless of cluster**, and `gh auth login`'s
+browser-based flow doesn't work headlessly either — for anything
+Claude does in a session, skip straight to HTTPS+PAT: see
 [`claude-code-github-pat-setup.md`](claude-code-github-pat-setup.md),
-the canonical setup for this account.
-
-### SSH ControlMaster for performance optimization
-
-For frequent Git operations, SSH ControlMaster provides significant performance benefits through connection multiplexing and single sign-on. This is especially valuable on Cannon where network latency can impact Git workflows.
-
-**Benefits**:
-- Faster subsequent Git operations (no repeated authentication)
-- Single authentication for multiple SSH connections
-- Reduced network overhead for Git push/pull operations
-
-**Setup**: Add to your `~/.ssh/config`:
-
-```bash
-Host cannon login.rc.fas.harvard.edu boslogin.rc.fas.harvard.edu holylogin.rc.fas.harvard.edu
-    ControlMaster auto
-    ControlPath ~/.ssh/control-%r@%h:%p
-    ControlPersist 600
-    ServerAliveInterval 30
-    ServerAliveCountMax 3
-```
-
-**Background connection**: For long Git sessions, establish a background master connection:
-
-```bash
-ssh -CX -o ServerAliveInterval=30 -fN login.rc.fas.harvard.edu
-```
-
-**Important considerations**:
-- All connections depend on the master connection staying alive
-- X11 forwarding (`-X`) may not work properly with ControlMaster
-- Close background connections when done: `ssh -O exit login.rc.fas.harvard.edu`
+the canonical setup for this account (its "Alternatives" section also
+covers the full SSH/`gh` setup and troubleshooting for your own
+interactive use, if you want it).
 
 ### FASSE: SSH is unavailable — use HTTPS with a PAT
 
 Per FASRC's docs (https://docs.rc.fas.harvard.edu/kb/git-and-github/),
 **FASSE does not allow the SSH protocol** for git. Use HTTPS with a
-GitHub personal access token instead:
+GitHub personal access token instead — for token creation, storage,
+and per-command usage (including the plaintext-in-`.git/config`
+gotcha), see
+[`claude-code-github-pat-setup.md`](claude-code-github-pat-setup.md)
+(the same PAT workflow Claude Code uses on Cannon; nothing FASSE-specific
+changes about how the token itself is created or handled). For where to
+put the cloned repo itself, see "Repository storage recommendations"
+under "Cluster-specific extras" below.
 
-1. **Create a Personal Access Token**:
-   - **Fine-grained PATs** (recommended): Grant specific repository access with "Contents" (read/write) and "Metadata" (read) permissions
-   - **Classic tokens**: Use `repo` scope for private repositories, `public_repo` for public repositories only
-   - Both token types work; fine-grained offers better security through limited scope
-
-2. **Clone or configure remote with embedded token**:
-   ```bash
-   git clone https://<username>:<PAT>@github.com/<owner>/<repo>.git
-   # or, for an existing clone:
-   git remote set-url origin https://<username>:<PAT>@github.com/<owner>/<repo>.git
-   ```
-
-3. **Critical security considerations**:
-   - **Private storage required**: Keep repositories in `$HOME`, your lab folder (`/n/holylabs/<lab_group>/`), or netscratch location (`/n/netscratch/<lab_group>/`) as appropriate for your research workflow
-   - **Plaintext exposure**: PAT is stored in plaintext in `.git/config` and visible to anyone with directory access
-   - **Credential handling**: Treat like any sensitive credential per CLAUDE.md Security Rules
-   - **Audit regularly**: Review and rotate PATs according to your organization's security policy
+Whichever cluster, **rotate PATs periodically** per your organization's
+security policy, not just after a suspected compromise.
 
 **Proxy configuration for external repositories**:
 
@@ -311,38 +237,19 @@ EOF
 When using the GitHub CLI, always pass the body via heredoc to preserve formatting. Use a tight
 title (<70 chars), put detail in the body.
 
-## Additional troubleshooting
+## HTTPS/PAT troubleshooting
 
-### Authentication and connectivity issues
+Beyond the transient-403 gotcha in
+[`claude-code-github-pat-setup.md`](claude-code-github-pat-setup.md#6-gotcha-a-transient-403-doesnt-necessarily-mean-bad-scopes),
+also check: the token hasn't expired in GitHub settings, and `git
+remote -v` doesn't show a stale/leaked token still embedded in the URL
+(see that file's `.git/config` gotcha). On FASSE, a 403/timeout can
+also just mean the proxy isn't configured — see proxy config above
+before assuming it's a token problem.
 
-**SSH authentication failures**:
-- Verify SSH agent is running: `ssh-add -l`
-- Test SSH connection: `ssh -T git@github.com`
-- Check SSH key permissions: `chmod 600 ~/.ssh/id_ed25519`
-- For passphrase issues: `ssh-add ~/.ssh/id_ed25519`
-
-**HTTPS/PAT issues**:
-- Verify token hasn't expired in GitHub settings
-- Ensure token has correct scopes for the operation
-- Check if repository URL includes the token: `git remote -v`
-- For proxy issues on FASSE: verify proxy environment variables are set correctly
-
-**Two-factor authentication (2FA)**:
-- Ensure system time is synchronized (important for TOTP codes)
-- Use app-generated codes rather than SMS when possible
-- For SSH keys: 2FA doesn't affect SSH key authentication (only web and HTTPS)
-
-### Performance and storage issues
-
-**Large repository operations**:
-- Use compute nodes for large clones: `salloc -p test -t 2:00:00`
-- Consider shallow clones for large histories: `git clone --depth 1`
-- Use `git fetch --unshallow` later if full history is needed
-
-**Cross-platform development**:
-- **Windows/WSL**: Configure line endings properly (`git config core.autocrlf input`)
-- **File permissions**: Be aware of executable bit differences between Windows and Unix
-- **Path length limits**: Windows has shorter path limits than Unix systems
+For SSH-specific troubleshooting (human interactive use only — not
+applicable to Claude Code sessions), see the "Alternatives" section of
+[`claude-code-github-pat-setup.md`](claude-code-github-pat-setup.md).
 
 ## Cluster-specific extras
 
@@ -358,6 +265,7 @@ title (<70 chars), put detail in the body.
   - Moving to home directory for better performance
   - Using local or faster storage tiers for active development
   - Caching hook dependencies locally
+- **Large repository operations**: use a compute node (`salloc -p test -t 2:00:00`) rather than a login node; consider `git clone --depth 1` for large histories, then `git fetch --unshallow` later if full history turns out to be needed.
 
 ### Login node resource limits
 
