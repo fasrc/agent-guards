@@ -62,6 +62,11 @@ salloc -p sapphire -c 16 --mem=64G -t 8:00:00
 salloc -p gpu --gpus=1 -c 16 --mem=120G -t 4:00:00
 ```
 
+These core/mem/time values are minimum illustrative starting points,
+not partition maximums — size them to the actual workflow. See
+[`references/partitions.md`](references/partitions.md) for each
+partition's real per-node limits.
+
 ### Choosing a partition
 
 Check this project's `CLAUDE.md` first — if it sets a default partition
@@ -134,12 +139,13 @@ files to reset their purge clock. Per FASRC policy
 timestamps to dodge the purge after the fact is filesystem abuse and
 can trigger administrative action.
 
-**Check the account's CLAUDE.md and this project's CLAUDE.md first** —
-either may override this default (e.g. some accounts' `CLAUDE.md`
-defaults derived-data outputs straight to a permanent
-`/n/holylabs/<lab>/<project>/` tier instead, and treats netscratch as
-scratch-only; a project's own `CLAUDE.md` "Outputs / derived data for
-this project" section is the more specific override when both exist).
+**Check the account's `~/.claude/account.md` and this project's
+`CLAUDE.md` first** — either may override this default (e.g. some
+accounts' `account.md` defaults derived-data outputs straight to a
+permanent `/n/holylabs/<lab>/<project>/` tier instead, and treats
+netscratch as scratch-only; a project's own `CLAUDE.md` "Outputs /
+derived data for this project" section is the more specific override
+when both exist).
 
 Don't scatter job logs, scratch scripts, or debug output into a
 project's working tree by default — route them to `logs/` (as the
@@ -269,11 +275,11 @@ More edge cases in [`references/gotchas.md`](references/gotchas.md).
 ## Modules and Python environments
 
 Cannon uses Lmod (`module avail`, `module load X`). **Check the
-account's CLAUDE.md and this project's CLAUDE.md first** — some
-accounts mandate a specific env manager (e.g. a *vanilla mamba env
-only*: `module load python`, then `mamba create`, never
-venv/uv/bare pip/base/miniforge/anaconda), and a project may instead
-mandate its own convention (a specific `environment.yml`,
+account's `~/.claude/account.md` and this project's `CLAUDE.md`
+first** — some accounts mandate a specific env manager (e.g. a
+*vanilla mamba env only*: `module load python`, then `mamba create`,
+never venv/uv/bare pip/base/miniforge/anaconda), and a project may
+instead mandate its own convention (a specific `environment.yml`,
 `pyproject.toml`, or container) via its "Follows global guidance"
 section. A project's own convention takes precedence over both the
 account default and this skill's ask-the-user fallback below.
