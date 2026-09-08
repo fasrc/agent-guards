@@ -140,17 +140,12 @@ timestamps to dodge the purge after the fact is filesystem abuse and
 can trigger administrative action.
 
 **Check the account's `~/.claude/account.md` and this project's
-`CLAUDE.md` first** — either may override this default (e.g. some
-accounts' `account.md` defaults derived-data outputs straight to a
-permanent `/n/holylabs/<lab>/<project>/` tier instead, and treats
-netscratch as scratch-only; a project's own `CLAUDE.md` "Outputs /
-derived data for this project" section is the more specific override
-when both exist).
+`CLAUDE.md` first** — either may override this default. See
+[`references/filesystems.md`](references/filesystems.md#how-to-choose)
+for the exact precedence and examples.
 
-Don't scatter job logs, scratch scripts, or debug output into a
-project's working tree by default — route them to `logs/` (as the
-`sbatch` templates already do) or a scratch tier, and remove
-throwaway files once a task is done. See the account's `CLAUDE.md`
+Don't scatter job logs/scratch output into a project's working tree —
+route to `logs/` or a scratch tier; see the account's `CLAUDE.md`
 "Workspace Hygiene" section.
 
 ### Always check quota before a >GB write
