@@ -19,23 +19,35 @@ left to their own defaults: running heavy jobs on a login node,
 reading credentials or `.env` files, force-pushing over shared
 history, or quietly filling a quota-limited filesystem. `agent-guards`
 exists to prevent that by encoding cluster-specific guardrails once
-and reusing them everywhere. It uses a two-tier model — an account-wide
-**global** layer and a **per-project** layer that must follow, never
-contradict, the global one — plus a single maintained **`cannoncluster`
-skill** that both layers point to for SLURM/filesystem/git mechanics
-instead of duplicating it. The global layer itself splits in two:
-`global/CLAUDE.md` is a fixed standard (cluster policy, security rules,
-approval gates) that's identical for every unprivileged account, and
-`global/account.md` holds the identity/storage/partition facts that
-actually vary per account, resolved once and imported automatically. The
-settings files (`global/settings.json`, `global/settings.local.json`,
-`per-project/settings.json`) follow the identical split one layer down —
-universal permission allow/deny rules live in the fixed file, per-account
-storage-path placeholders live in the account-specific file, and
-per-project tool allowances live in the project-specific file. In
-practice this means: no destructive or credential-touching command runs
-without confirmation, storage always lands on the correct tier, and
-every session inherits the same fixed security posture plus this
+and reusing them everywhere, via a **three-layer model** — universal,
+account, and project — applied consistently across the `CLAUDE.md`
+guidance files, the `settings.json` permission files, and the skill:
+
+### The three-layered model
+
+1. **Universal** — `global/CLAUDE.md` (deployed as `~/.claude/CLAUDE.md`),
+   `global/settings.json`, and the `global/skills/cannoncluster/` skill.
+   Fixed and identical for every unprivileged Cannon/FASSE account: cluster
+   policy, security rules, approval gates, the enforced permission
+   allow/deny list behind them, and the shared SLURM/filesystem/git
+   mechanics reference. No placeholders; never edited per account or
+   per project.
+2. **Account** — `global/account.md` (deployed as `~/.claude/account.md`)
+   and `global/settings.local.json`. Resolved once per account, not
+   re-derived every session: identity, FASSE status, default partition,
+   storage-tier paths, and environment-manager preference — imported
+   automatically by the universal layer rather than hardcoded into it.
+3. **Project** — `per-project/CLAUDE.md` (deployed as `<repo>/CLAUDE.md`)
+   and `per-project/settings.json`. Per-project overrides only: job
+   partition/resources, output storage location, environment manager,
+   git/commit conventions, and data inventory (incl. Level-3/FASSE
+   sensitivity flagging) — must follow, never contradict, the universal
+   layer; a project states a genuine exception explicitly rather than
+   silently loosening a universal restriction.
+
+In practice this means: no destructive or credential-touching command
+runs without confirmation, storage always lands on the correct tier,
+and every session inherits the same fixed security posture plus this
 account's own resolved identity and defaults, regardless of which
 project it's working in.
 
