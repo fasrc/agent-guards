@@ -62,6 +62,11 @@ there.
 -p gpu_test --gpus=2                      # MIG slices, ~3g.20GB each
 ```
 
+These demonstrate flag syntax, not a sizing recommendation — as with
+the `sbatch` templates, start from the minimum GPU count the workflow
+actually needs (including `--gpus=4`, a full node's worth), not a
+partition's maximum.
+
 ## Etiquette
 
 - Fairshare on Cannon is *lab-scoped*. Burning hours on `serial_requeue`
