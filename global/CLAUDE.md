@@ -59,6 +59,12 @@ Don't duplicate that material here; update the skill instead.
 Hard rule: never run real (multi-minute/multi-core) work on a login
 node — `salloc`/`sbatch` instead.
 
+Hard rule: for any change to a repo with a remote, default to
+branch → commit → push the branch → open a PR — never commit directly
+to `main`/`master` unless the user explicitly says to skip that (e.g. a
+solo scratch repo with no remote/collaborators). Full git/GitHub
+mechanics are in the `cannoncluster` skill's `references/git-on-cannon.md`.
+
 Hard rule: never query SlurmDB (`sacct`, `sreport`, `sacctmgr`, etc.)
 more than once per 10 minutes — no polling loops or repeated calls
 faster than that cadence. `squeue` is also subject to this limit.
@@ -158,6 +164,7 @@ shouldn't live in either the account-wide `account.md` or this standard.
 - `ssh`, `scp`, `rsync` to remote hosts; Globus or `rclone` transfers off Cannon
 - `kubectl apply/delete`, `terraform apply/destroy`, `cdk deploy/destroy`
 - Any package install — show me what's being installed first
+- `git push` to `main`/`master`; `git push --force` / `--force-with-lease`
 
 ## Workspace Hygiene
 - Don't leave stray files behind from your own actions — scratch
