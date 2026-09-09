@@ -65,9 +65,9 @@ to `main`/`master` unless the user explicitly says to skip that (e.g. a
 solo scratch repo with no remote/collaborators). Full git/GitHub
 mechanics are in the `cannoncluster` skill's `references/git-on-cannon.md`.
 
-Hard rule: never query SlurmDB (`sacct`, `sreport`, `sacctmgr`, etc.)
+Hard rule: never query Slurm Controller (`scontrol`, `sinfo`, `lsload`, `squeue`, `showq`, etc.)
 more than once per 10 minutes — no polling loops or repeated calls
-faster than that cadence. `squeue` is also subject to this limit.
+faster than that cadence.
 
 Hard rule: resource limits (`-t`, `--mem`, `-c`, `--gpus`, etc.) must be
 set per-partition using the official partition tables — never guess or
