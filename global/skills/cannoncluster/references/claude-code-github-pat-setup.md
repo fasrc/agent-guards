@@ -1,8 +1,8 @@
 # Setting up GitHub access for a Claude Code session (PAT over HTTPS)
 
 This is the workflow for letting a Claude Code session clone, commit,
-and push to a **private** GitHub repo from Cannon, using a
-fine-grained personal access token (PAT) over HTTPS. It's the
+and push to a **private** GitHub repo on either Cannon or FASSE, using
+a fine-grained personal access token (PAT) over HTTPS. It's the
 concrete, agent-facing companion to
 [`git-on-cannon.md`](git-on-cannon.md) — read that file's
 [Claude Code sandbox gotcha](git-on-cannon.md#claude-code-sandbox-gotcha-read-this-first)
@@ -170,8 +170,9 @@ git clone git@github.com:<owner>/<repo>.git
 
 Connect via `login.rc.fas.harvard.edu`, or the datacenter-specific
 `boslogin.rc.fas.harvard.edu` / `holylogin.rc.fas.harvard.edu` if
-needed (login sessions: 1 core, 8GB memory, 5 sessions max per user).
-For frequent use, SSH ControlMaster avoids re-authenticating on every
+needed — see [login node resource
+limits](git-on-cannon.md#login-node-resource-limits). For frequent
+use, SSH ControlMaster avoids re-authenticating on every
 connection — add to `~/.ssh/config`:
 
 ```
