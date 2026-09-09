@@ -22,13 +22,13 @@ there.
 | Partition         | Hardware                       | Time | Mem/node | Use when |
 |---|---|---|---|---|
 | `sapphire`        | 112c Sapphire Rapids           | 3 d  | 990 GB   | Big CPU jobs, MPI, large-mem |
-| `shared`          | 48c Cascade Lake               | 3 d  | 184 GB   | Small/moderate CPU jobs |
+| `shared`          | 48c Cascade Lake               | 3 d  | 172 GB   | Small/moderate CPU jobs |
 | `gpu`             | 64c Ice Lake + 4×A100          | 3 d  | 990 GB   | General GPU work; can be crowded |
 | `gpu_h200`        | 112c + 4×H200                  | 3 d  | 990 GB   | Newer GPU, larger memory |
 | `gpu_test`        | Ice Lake + A100 MIG slices     | 12 h | 487 GB   | GPU debug; max 2 concurrent jobs |
 | `test`            | Sapphire Rapids                | 12 h | 990 GB   | CPU debug, interactive `salloc` |
 | `serial_requeue`  | mixed                          | 3 d  | varies   | **Default if `-p` omitted; can be requeued mid-run** |
-| `gpu_requeue`     | mixed GPU                      | <1 d | varies   | Requeue-tolerant GPU work |
+| `gpu_requeue`     | mixed GPU                      | 3 d  | varies   | Requeue-tolerant GPU work |
 | `intermediate`    | —                              | 14 d | —        | Long-running CPU |
 | `bigmem`          | —                              | 3 d  | very large | When you blow past 990 GB |
 | `bigmem_intermediate` | —                          | 14 d | very large | Long-running and big mem |
