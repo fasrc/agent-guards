@@ -70,8 +70,9 @@ changes about how the token itself is created or handled). For where to
 put the cloned repo itself, see "Repository storage recommendations"
 under "Cluster-specific extras" below.
 
-Whichever cluster, **rotate PATs periodically** per your organization's
-security policy, not just after a suspected compromise.
+Whichever cluster, rotate PATs periodically per your organization's
+security policy, not just after a suspected compromise — see the
+[Summary checklist](claude-code-github-pat-setup.md#summary-checklist).
 
 **Proxy configuration for external repositories**:
 
@@ -258,6 +259,10 @@ applicable to Claude Code sessions), see the "Alternatives" section of
 - **Home directory (`~/`)**: Best for personal repositories and small projects — avoids lab quota pressure and provides fast metadata operations
 - **Lab storage (`/n/holylabs/<lab_group>/`)**: Use for shared research repositories that need lab-wide access and long-term retention
 - **Netscratch (`/n/netscratch/<lab_group>/`)**: Only for temporary development work — remember the 90-day purge policy
+
+Avoid Lustre-backed paths (`/n/holylfs*/...`) for an active clone — see
+[the `.git/config` rename gotcha](claude-code-github-pat-setup.md#5-gotcha-git-remote-set-url-can-fail-with-device-or-resource-busy),
+which only affects that filesystem.
 
 ### Performance considerations
 
