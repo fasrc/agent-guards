@@ -93,8 +93,8 @@ anything account-specific. Defines:
   never move Cannon ↔ FASSE (checked via the imported `account.md`'s
   FASSE-access field, not re-derived every session).
 - **Hard rules**: never run real work on a login node
-  (`salloc`/`sbatch` only); never query SlurmDB (`sacct`, `sreport`,
-  `sacctmgr`, `squeue`) more than once per 10 minutes; never guess
+  (`salloc`/`sbatch` only); never query the Slurm Controller (`scontrol`, `sinfo`,
+  `lsload`, `squeue`, `showq`) more than once per 10 minutes; never guess
   per-partition resource limits — check the official Cannon/FASSE
   partition tables; for any change to a repo with a remote, default to
   branch → commit → push → PR, never commit directly to `main`/`master`
