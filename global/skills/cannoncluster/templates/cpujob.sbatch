@@ -9,13 +9,13 @@
 # up to what the actual workflow needs; sapphire's per-node maximums
 # (112 cores, 990G mem, 3-day walltime) are documented at the links
 # below if you need them.
-
+#
 #SBATCH -J jobname                        # change me
 #SBATCH -p sapphire                       # never default — check this project's
-                                          # CLAUDE.md first, else see references/partitions.md;
-                                          # confirm limits against the official tables:
-                                          # Cannon docs.rc.fas.harvard.edu/kb/running-jobs/#Slurm_Partitions
-                                          # FASSE docs.rc.fas.harvard.edu/kb/fasse/#SLURM_and_Partitions
+#                                         # CLAUDE.md first, else see references/partitions.md;
+#                                         # confirm limits against the official tables:
+#                                         # Cannon docs.rc.fas.harvard.edu/kb/running-jobs/#Slurm_Partitions
+#                                         # FASSE docs.rc.fas.harvard.edu/kb/fasse/#SLURM_and_Partitions
 #SBATCH -c 2                              # cores — minimum illustrative value, size to workflow
 #SBATCH --mem=4G                          # MANDATORY (default is 100 MB!) — minimum illustrative value
 #SBATCH -t 1:00:00                        # MANDATORY: D-HH:MM:SS, no default — minimum illustrative value
