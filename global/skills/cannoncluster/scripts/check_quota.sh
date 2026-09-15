@@ -2,15 +2,16 @@
 # Show FASRC quota usage for the home directory and every group the
 # current user is in, using the documented `quota` wrapper command
 # (https://docs.rc.fas.harvard.edu/kb/checking-quota-and-usage/), which
-# covers home, /n/holylabs, /n/netscratch, and Lustre (/n/holylfs*)
-# tiers on both Cannon and FASSE. Run this BEFORE any sustained write —
-# quota errors come back as cryptic write failures, not clear messages.
+# covers home, /n/holylabs, /n/netscratch, and any paid tier a lab has
+# purchased, on both Cannon and FASSE. Run this BEFORE any sustained
+# write — quota errors come back as cryptic write failures, not clear
+# messages.
 #
 # Usage: scripts/check_quota.sh [extra_filesystem ...]
 #   With no args, checks $HOME plus each group's quota on
 #   /n/holylabs and /n/netscratch. Pass one or more additional
-#   filesystem paths (e.g. /n/holylfs06) to also check group quota
-#   there.
+#   filesystem paths (e.g. a lab's paid /n/lab_storage/pi_lab
+#   allocation, if it has one) to also check group quota there.
 
 set -u
 
@@ -57,4 +58,4 @@ echo "     /n/netscratch/<group>/ (90-day sliding purge, fast). To keep files"
 echo "     past 90 days, migrate them to a permanent tier — do NOT touch files"
 echo "     to reset the purge clock (FASRC policy treats that as filesystem"
 echo "     abuse)."
-echo "For raw Lustre detail: quota -v /n/holylfs06 (wraps lfs quota -h -u/-g)."
+echo "For verbose detail on any tier: quota -v <path> (e.g. quota -v /n/holylabs)."

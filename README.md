@@ -144,8 +144,8 @@ vars, disables the ability to turn off the permission-approval gate
 MCP usage to centrally managed servers only. Also holds the
 enforcement layer behind the CLAUDE.md prose rules that's the same for
 every unprivileged account, no placeholders:
-- **Allows**: reads under `/n/holylabs/**` (broad by design — Unix/
-  Lustre group permissions already gate what's actually readable per
+- **Allows**: reads under `/n/holylabs/**` (broad by design — Unix
+  group permissions already gate what's actually readable per
   lab, so this only avoids a redundant confirmation prompt); `module
   --version`/`module avail *`; `WebFetch(docs.rc.fas.harvard.edu)`;
   `git diff *`/`git status`.
@@ -184,14 +184,14 @@ group, never a chance to add or remove other permission entries.
   fabricated tool output once claimed a secrets file had been sourced,
   now called out as a suspected prompt-injection pattern to distrust
   and confirm with the human, not "check" via `env`.
-- **`references/filesystems.md`**: exact quota/tier table (home
-  ~100GiB w/ snapshots; `/n/holylabs/<lab>/` small/permanent/no
-  backup; `/n/holylfs06/LABS/<lab>/` large Lustre;
+- **`references/filesystems.md`**: exact quota/tier table, sourced from
+  FASRC's storage-workflow docs (home 100GiB fixed w/ snapshots;
+  `/n/holylabs/<lab>/` small/permanent/no backup; paid Lab
+  Storage/Long-term Storage tiers if purchased;
   `/n/netscratch/<lab>/` 50TiB/90-day purge; `/scratch` and `$TMPDIR`
-  per-node/per-job). Lustre-specific gotchas: `du` is slow (use `lfs
-  find`/`quota`/`df`), many-small-files perform poorly, striping for
-  >50GB files (`lfs setstripe -c 8`), no bulk tar/rsync on login
-  nodes.
+  per-node/per-job). Large-filesystem gotchas: `du -sh` can be slow
+  over huge trees (use `quota`), many-small-files perform poorly, no
+  bulk tar/rsync on login nodes.
 - **`references/git-on-cannon.md`**: SSH setup for Cannon vs.
   mandatory HTTPS+PAT for FASSE (SSH to GitHub disallowed there; FASSE
   proxy `rcproxy.rc.fas.harvard.edu:3128` for external repos — never

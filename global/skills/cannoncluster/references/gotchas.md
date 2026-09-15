@@ -46,8 +46,9 @@ have bitten real users on Cannon and are worth checking when something
   failures, not "quota exceeded". When `cp`/`tar`/`rsync` fails weirdly,
   check quotas first with `quota` (see `scripts/check_quota.sh`;
   https://docs.rc.fas.harvard.edu/kb/checking-quota-and-usage/).
-- **`du -sh` is slow on Lustre with many files** — use `lfs find` /
-  `quota` / `df`.
+- **`du -sh` over large or deep directory trees can be slow** on any
+  FASRC storage tier — prefer `quota <PATH>` for usage checks over a
+  full recursive `du`.
 - **Don't bulk-tar from a login node.** Bulk file ops hammer the
   metadata server. Move to compute first.
 - **netscratch has a 90-day sliding purge.** Migrate files you want to
@@ -85,9 +86,9 @@ have bitten real users on Cannon and are worth checking when something
   symptoms. Diagnose the underlying issue.
 - **Force-push, history rewrite, hard reset** require explicit user
   authorization. Pause and confirm before any of these.
-- **Pre-commit hooks may run slow on Lustre** (lots of small file
-  reads). Either move the repo to `~/` or selectively skip slow hooks
-  with rationale.
+- **Pre-commit hooks may run slow on shared/networked storage tiers**
+  (lots of small file reads). Either move the repo to `~/` or
+  selectively skip slow hooks with rationale.
 - **`gh auth login` opens a browser.** On a headless cluster session
   (or from inside a Claude Code session), don't read a raw token from
   an unprotected dotfile like `~/.gh-token` — see
@@ -112,7 +113,6 @@ have bitten real users on Cannon and are worth checking when something
   — a user having one lab as their primary group and another as a
   secondary group (e.g. via a joint appointment or collaboration) is a
   common pattern. Check `id <user>` to confirm before assuming access.
-- **NFS vs Lustre permission semantics differ.** `chmod` on netscratch
-  (NFS) and holylfs06 (Lustre) propagate ACLs slightly differently;
-  if a file "should" be readable but isn't, try recursive chmod
-  rather than puzzling over the bits.
+- **Different FASRC storage tiers can propagate ACLs slightly
+  differently.** If a file "should" be readable but isn't, try
+  recursive `chmod` rather than puzzling over the bits.
