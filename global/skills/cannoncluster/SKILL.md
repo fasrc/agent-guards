@@ -1,6 +1,6 @@
 ---
 name: cannoncluster
-description: How to work productively on the FAS RC Cannon cluster at Harvard. Covers SLURM job submission and partition selection (salloc/sbatch/srun), Lustre filesystem and quota awareness (/n/home, /n/holylfs*, /n/netscratch), the login-vs-compute distinction, common cluster gotchas (default 100 MB mem, mandatory `-t`, requeue partitions, PYTHONPATH leaks), disconnect-resilient long-running jobs, module loading, and git/GitHub workflows on the cluster. Use this skill whenever the user is working with any SLURM commands, FAS RC / Cannon paths, `module load` / Lmod, allocation requests, running anything heavier than light editing, or any git/GitHub operation (branching, committing, pushing, opening a PR, `gh` commands) in a repository on Cannon/FASSE storage — even a pure editing task with no SLURM component — even if they don't explicitly mention "Cannon" or "FAS RC."
+description: How to work productively on the FAS RC Cannon cluster at Harvard. Covers SLURM job submission and partition selection (salloc/sbatch/srun), FASRC storage-tier and quota awareness (home, /n/holylabs, /n/netscratch, and paid tiers), the login-vs-compute distinction, common cluster gotchas (default 100 MB mem, mandatory `-t`, requeue partitions, PYTHONPATH leaks), disconnect-resilient long-running jobs, module loading, and git/GitHub workflows on the cluster. Use this skill whenever the user is working with any SLURM commands, FAS RC / Cannon paths, `module load` / Lmod, allocation requests, running anything heavier than light editing, or any git/GitHub operation (branching, committing, pushing, opening a PR, `gh` commands) in a repository on Cannon/FASSE storage — even a pure editing task with no SLURM component — even if they don't explicitly mention "Cannon" or "FAS RC."
 ---
 
 # Working on the FAS RC Cannon cluster
@@ -117,24 +117,26 @@ Ready-to-edit copies live at
 
 ## Filesystems — where to write what
 
-Cannon mounts several Lustre tiers with **different retention and
-quota policies**, and the wrong choice causes either lost work or
-group-wide quota lockouts. The decisions:
+Cannon offers several FASRC storage tiers with **different retention
+and quota policies**
+(https://docs.rc.fas.harvard.edu/kb/data-storage-workflow-rdm/), and
+the wrong choice causes either lost work or group-wide quota
+lockouts. The decisions:
 
 | Where | When |
 |---|---|
-| `~/` (home, ~100 GiB)                   | Code, dotfiles, venvs, small notebooks. Backed up daily. |
-| `/n/holylabs/<lab>/`                    | Permanent small group tier (4 TiB total). For curated reference data. |
-| `/n/holylfs06/LABS/<lab>/`              | Group's main Lustre. Permanent, no backup. **Check quota before writing.** |
+| `~/` (Home Directory, 100 GiB fixed)    | Code, dotfiles, venvs, small notebooks. Backed up daily. |
+| `/n/holylabs/<lab>/` (Lab Directory)    | Permanent small group tier (4 TiB total, free). For curated reference data. |
 | **`/n/netscratch/<lab>/`**              | **Default for new derived data.** 50 TiB, no backup, **90-day sliding purge** of idle files. |
 | `/scratch` (per-node)                   | Per-job fast local scratch. Wiped between jobs. |
 | `$TMPDIR`                               | Per-job temp, auto-cleaned. |
+| Paid tiers (Compute/Lab/Long-term Storage, Tape, FASSE) | If the lab has purchased one — ask the PI. |
 
 **Default new outputs to `/n/netscratch/<their lab>/`** unless the user
 specifies otherwise. It's fast, has room, and won't get them in trouble.
-To keep something past 90 days, **migrate it** to a permanent tier
-(`/n/holylabs/<lab>/` or `/n/holylfs06/LABS/<lab>/`) — do not `touch`
-files to reset their purge clock. Per FASRC policy
+To keep something past 90 days, **migrate it** to `/n/holylabs/<lab>/`,
+or the lab's paid Lab/Long-term Storage allocation if it has one — do
+not `touch` files to reset their purge clock. Per FASRC policy
 (https://docs.rc.fas.harvard.edu/kb/policy-scratch/), resetting
 timestamps to dodge the purge after the fact is filesystem abuse and
 can trigger administrative action.
@@ -151,16 +153,16 @@ route to `logs/` or a scratch tier; see the account's `CLAUDE.md`
 ### Always check quota before a >GB write
 
 ```bash
-scripts/check_quota.sh                  # this skill's helper: home + every group's holylabs/netscratch quota
-scripts/check_quota.sh /n/holylfs06     # also check group quota on an additional tier
+scripts/check_quota.sh                       # this skill's helper: home + every group's holylabs/netscratch quota
+scripts/check_quota.sh /n/lab_storage/pi_lab # also check group quota on an additional (e.g. paid) tier
 ```
 
 Both wrap FASRC's documented `quota` command
 (https://docs.rc.fas.harvard.edu/kb/checking-quota-and-usage/), which
-covers home, `/n/holylabs`, `/n/netscratch`, and Lustre (`/n/holylfs*`)
-in one tool — no need for raw `lfs quota` unless you want Lustre-only
-detail (`quota -v /n/holylfs06` shows the underlying `lfs quota`
-invocation).
+covers home, `/n/holylabs`, `/n/netscratch`, and any paid tier a lab
+has purchased in one tool
+(https://docs.rc.fas.harvard.edu/kb/data-storage-workflow-rdm/ lists
+the tiers themselves).
 
 Quota errors come back as cryptic write failures, not clear errors —
 checking up-front saves an afternoon. If a group is near cap, say so
@@ -254,7 +256,7 @@ user's job/script "isn't working" on Cannon:
 7. **Idle `salloc` dies after ~1 hour.** For multi-hour interactive
    work, use Open OnDemand instead.
 
-8. **Lustre quota errors are cryptic.** When `cp`/`tar`/`rsync` fails
+8. **Quota errors are cryptic.** When `cp`/`tar`/`rsync` fails
    weirdly on a Cannon write, *first* check quotas, not the script.
 
 9. **Fairshare is lab-scoped.** Big jobs burn fairshare for everyone
@@ -342,7 +344,7 @@ Available under `scripts/`:
 
 | Script | What it does |
 |---|---|
-| `check_quota.sh`         | Shows home + per-group quota (holylabs, netscratch, and optionally Lustre) via the documented `quota` command. Run **before** large writes. |
+| `check_quota.sh`         | Shows home + per-group quota (holylabs, netscratch, and optionally a lab's paid storage tier) via the documented `quota` command. Run **before** large writes. |
 | `tally_claude_users.sh`  | Permission-aware tally of `~/.claude` directories across `/n/home??/`. Diagnostic / curiosity. Demonstrates the right pattern for "absent vs unreadable" cluster scans. |
 
 Run any of them directly: `scripts/check_quota.sh`. They have no

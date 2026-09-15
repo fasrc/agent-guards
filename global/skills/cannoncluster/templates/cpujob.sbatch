@@ -49,7 +49,8 @@ mkdir -p logs
 python myscript.py "$@"
 
 # --- Notes ----------------------------------------------------------
-# - Outputs >GB → write to /n/netscratch/<group>/, not the lab Lustre.
+# - Outputs >GB → write to /n/netscratch/<group>/, not the lab's smaller
+#   Lab Directory tier (/n/holylabs).
 # - For requeue partitions: write idempotent code (resume from
 #   checkpoint, skip already-done work, etc.) and use --open-mode=append.
 # - For long jobs that should survive SSH disconnect during interactive

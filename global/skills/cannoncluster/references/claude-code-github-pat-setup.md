@@ -91,16 +91,16 @@ Scrubbing the file doesn't un-expose a value that already left it.
 
 ## 5. Gotcha: `git remote set-url` can fail with "Device or resource busy"
 
-Seen writing `.git/config` on a Lustre-backed path
-(`/n/holylfs*/...`): git writes config via a temp-file-then-rename,
-and that rename can fail on some networked/parallel filesystems even
-for a normal, writable, non-immutable file (`file` reports plain ASCII
-text; `lsattr` reports "Operation not supported" on this
-filesystem — there's no immutable flag involved).
+Seen writing `.git/config` on a lab's legacy/large mount outside
+FASRC's currently-documented complimentary tiers: git writes config
+via a temp-file-then-rename, and that rename can fail on some
+networked/parallel filesystems even for a normal, writable,
+non-immutable file (`file` reports plain ASCII text; `lsattr` reports
+"Operation not supported" on this filesystem — there's no immutable
+flag involved).
 
-**Note**: Only paths under `/n/holylfs*` are Lustre-backed. Paths like
-`$HOMEDIR` or `/n/holylabs/...` are not Lustre filesystems and should
-not experience this specific issue.
+**Note**: Home Directory (`$HOMEDIR`), Lab Directory (`/n/holylabs`),
+and netscratch have not shown this issue.
 
 This is **not** a Claude Code sandbox restriction — retrying with the
 sandbox disabled does not fix it.
