@@ -170,7 +170,8 @@ group, never a chance to add or remove other permission entries.
   concrete `salloc` recipes (CPU debug `-p test -c 4 --mem=16G -t
   2:00:00`; CPU prod `-p sapphire -c 16 --mem=64G -t 8:00:00`; GPU `-p
   gpu --gpus=1 -c 16 --mem=120G -t 4:00:00`), filesystem tier table,
-  disconnect-resilient jobs via `setsid nohup ... &`, and a top-10
+  disconnect resilience via `sbatch` (never backgrounding a job under
+  `salloc` with `nohup`/`setsid`/`&`), and a top-10
   gotcha list (100MB default mem, mandatory `-t`, default partition
   `serial_requeue`, `PYTHONPATH` leaks, 1-hour idle `salloc` death,
   never bypass hooks like `git commit --no-verify`, etc.). Flags that

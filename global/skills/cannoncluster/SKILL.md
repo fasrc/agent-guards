@@ -46,7 +46,7 @@ of this applies — skip it.
 |---|---|
 | Quick interactive work, debugging, short sims  | `salloc` (dies after ~1 hr idle) |
 | Long-running but interactive (Jupyter, tmux)   | OOD Remote Desktop ([rcood.rc.fas.harvard.edu](https://rcood.rc.fas.harvard.edu), needs FASRC VPN) |
-| Batch / fire-and-forget                        | `sbatch` |
+| Long training run / large processing job, batch, or anything that must survive disconnect | `sbatch` — **never** background it under `salloc` with `nohup`/`setsid`/`&` |
 | Many parameter variants                        | `sbatch --array=1-N` |
 
 ### `salloc` patterns
@@ -193,32 +193,28 @@ treat them like any other Approval Gate — confirm destination and data
 classification first. **Never** transfer FASSE (Level 3) data through
 any of these to Cannon or beyond — see the FASSE note above.
 
-## Surviving SSH disconnects (very important on Cannon)
+## Long jobs must go through `sbatch` — never background them under `salloc` (very important on Cannon)
 
-A `salloc` interactive shell dies when the SSH session closes. Long
-training runs and large processing jobs need to *outlive* the shell:
+A `salloc` interactive shell dies when the SSH session closes or the
+allocation expires, and takes everything running inside it down with
+it. **Never work around this by backgrounding a long job with
+`nohup`/`setsid`/a bare `&` inside a `salloc`** — that orphans the
+process outside SLURM's normal job accounting, monitoring (`squeue`,
+`sacct`), and cancellation (`scancel`), and it still dies the instant
+the allocation ends.
 
-```bash
-# inside a salloc, launch a process that survives disconnect
-setsid nohup python -u long_job.py > logs/job.log 2>&1 < /dev/null &
-echo "PID=$!"
+For any long training run or large processing job — anything that
+needs to outlive an interactive shell — **submit it with `sbatch`**
+instead. It's fully detached from any shell from the start, survives
+SSH disconnect by design, and gets proper SLURM job accounting. Start
+from the templates in `templates/`.
 
-# verify it's session-detached (SID == PID means yes)
-ps -eo pid,sid,cmd | awk '$1==$2'
-```
-
-`setsid` makes the process its own session leader; `nohup` makes it
-ignore SIGHUP. The combination survives SSH disconnect — but it does
-**not** survive the SLURM allocation expiring. Always size the
-`salloc -t` budget so the alloc outlasts the work, or use `sbatch`
-(which is fully detached from any shell from the start).
-
-When something is running this way, you can monitor it from a fresh
-shell with `tail -f` on the log, or wait for completion with:
+Monitor a submitted job from any fresh shell:
 
 ```bash
-until ! kill -0 <PID> 2>/dev/null; do sleep 30; done
-echo "done at $(date)"
+squeue -u $USER                                        # job state
+tail -f logs/slurm-<jobid>.out                         # live output
+sacct -j <jobid> --format=JobID,State,Elapsed,MaxRSS   # after it finishes
 ```
 
 ## Common gotchas
