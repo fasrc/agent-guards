@@ -31,12 +31,11 @@ have bitten real users on Cannon and are worth checking when something
 
 - **Idle `salloc` dies after ~1 hour.** Use Open OnDemand for long
   interactive sessions.
-- **SSH disconnect kills `salloc` + everything under it.** `setsid
-  nohup ... &` survives SSH close, but does *not* survive the salloc
-  expiring. Size the alloc time generously. Always redirect output —
-  `setsid nohup cmd > logs/job.log 2>&1 < /dev/null &` — see
-  `SKILL.md`'s "Surviving SSH disconnects" section for the full
-  pattern; bare `&` alone sends output to the terminal, not a log.
+- **SSH disconnect kills `salloc` + everything under it.** Don't work
+  around this by backgrounding a job with `nohup`/`setsid`/`&` inside
+  the `salloc` — submit it with `sbatch` instead, which survives
+  disconnect by design and gets real SLURM job accounting. See
+  `SKILL.md`'s "Long jobs must go through `sbatch`" section.
 - **`scancel` is your friend** — orphaned jobs accumulate; check
   `squeue -u $USER` periodically.
 

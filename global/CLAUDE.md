@@ -57,7 +57,14 @@ GPU request flags, common gotchas, and git/GitHub workflows, **use the
 Don't duplicate that material here; update the skill instead.
 
 Hard rule: never run real (multi-minute/multi-core) work on a login
-node — `salloc`/`sbatch` instead.
+node — move to compute first. For anything that needs to keep running
+unattended — long training runs, large processing jobs, anything that
+must survive an SSH disconnect — submit it with `sbatch`. **Never**
+background it inside a `salloc` with `nohup`/`setsid`/`&` to dodge a
+disconnect or hand it off; that orphans a shell-attached allocation
+instead of submitting a real batch job, and it still dies the moment
+the allocation expires. `salloc` is for brief, actively-attended
+interactive/debug work only.
 
 Hard rule: for any change to a repo with a remote, default to
 branch → commit → push the branch → open a PR — never commit directly

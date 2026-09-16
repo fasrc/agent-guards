@@ -50,8 +50,8 @@ python myscript.py "$@"
 #   Lab Directory tier (/n/holylabs).
 # - For requeue partitions: write idempotent code (resume from
 #   checkpoint, skip already-done work, etc.) and use --open-mode=append.
-# - For long jobs that should survive SSH disconnect during interactive
-#   debugging, use `setsid nohup ... &` instead of sbatch — see
-#   SKILL.md's "Surviving SSH disconnects" section for the full
-#   redirected form (bare `&` alone sends output to the terminal, not
-#   a log).
+# - This template *is* the right way to run long jobs — don't fall back
+#   to backgrounding under salloc (`nohup`/`setsid`/`&`) to dodge an SSH
+#   disconnect; that orphans the process outside SLURM's job accounting.
+#   Monitor with `squeue -u $USER`, `tail -f logs/slurm-%j.out`, or
+#   `sacct -j <jobid>` after it finishes.
