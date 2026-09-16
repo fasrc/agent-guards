@@ -132,6 +132,11 @@ lockouts. The decisions:
 | `$TMPDIR`                               | Per-job temp, auto-cleaned. |
 | Paid tiers (Compute/Lab/Long-term Storage, Tape, FASSE) | If the lab has purchased one — ask the PI. |
 
+Paid-tier naming reflects FASRC's in-progress Storage Modernization
+Initiative — see
+[`references/filesystems.md`](references/filesystems.md#storage-modernization-initiative-in-progress)
+for status and which tiers are unaffected.
+
 **Default new outputs to `/n/netscratch/<their lab>/`** unless the user
 specifies otherwise. It's fast, has room, and won't get them in trouble.
 To keep something past 90 days, **migrate it** to `/n/holylabs/<lab>/`,
