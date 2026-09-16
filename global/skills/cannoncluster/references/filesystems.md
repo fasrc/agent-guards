@@ -16,6 +16,26 @@ work (purged scratch) or group-wide quota lockouts (a full storage
 tier). Source for the tier definitions below:
 https://docs.rc.fas.harvard.edu/kb/data-storage-workflow-rdm/.
 
+## Storage Modernization Initiative (in progress)
+
+FASRC is retiring several legacy paid-tier storage backends (Lustre-based
+`holylfs05`/`holylfs06`, `holystore01`, `bos-isilon`/`holy-isilon`,
+`boslfs02`, and NFS mounts `b-nfs-01`/`b-nfs-10`, `h-nfs15`/`h-nfs-20`)
+and consolidating them into two newly-named offerings: **Compute
+Storage** (`/n/compute_storage/pi_lab`) and **Lab Storage**
+(`/n/lab_storage/pi_lab`). The paid-tier table below already uses this
+current naming and these paths — no update needed there.
+
+**netscratch, `/n/holylabs` (Lab Directory), and home folders are
+explicitly unaffected by this migration and remain in their current
+locations.** Don't assume those paths need updating, and don't warn
+users about migration impact to them.
+
+Status/schedule: https://www.rc.fas.harvard.edu/data-storage/. FAQ
+(path-format guidance, e.g. use `/n/lab_storage/pi_lab`, grep scripts
+for hardcoded legacy paths like `isilon`):
+https://docs.rc.fas.harvard.edu/kb/storage-modernization-initiative-faqs/.
+
 ## Tier summary
 
 **Complimentary (every account/lab has these by default):**

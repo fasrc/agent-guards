@@ -191,7 +191,10 @@ group, never a chance to add or remove other permission entries.
   `/n/netscratch/<lab>/` 50TiB/90-day purge; `/scratch` and `$TMPDIR`
   per-node/per-job). Large-filesystem gotchas: `du -sh` can be slow
   over huge trees (use `quota`), many-small-files perform poorly, no
-  bulk tar/rsync on login nodes.
+  bulk tar/rsync on login nodes. Also tracks FASRC's in-progress
+  Storage Modernization Initiative (legacy paid-tier backends being
+  consolidated into Compute Storage/Lab Storage) and confirms
+  netscratch/holylabs/home are unaffected by it.
 - **`references/git-on-cannon.md`**: SSH setup for Cannon vs.
   mandatory HTTPS+PAT for FASSE (SSH to GitHub disallowed there; FASSE
   proxy `rcproxy.rc.fas.harvard.edu:3128` for external repos — never
