@@ -178,12 +178,29 @@ every unprivileged account, no placeholders:
   rule prompts every time — even when a narrower `allow` entry also
   matches — so a gate here can't be retired by one "don't ask again".
 - **Denies** (mirrors "Security Rules", plus the gates that can't be
-  approved meaningfully): reads of `.env*`, `secrets/**`, `~/.ssh/**`,
-  `~/.aws/**`, `~/.kube/**`, `~/.gnupg/**`, `~/.git-credentials`;
-  `cat ~/.ssh/*`; `env`/`printenv`/`set`; `curl/wget | shell`; and
-  `sudo` plus the root-only package managers (`dnf`/`yum`/`rpm`) —
-  those need privileges an unprivileged account will never have, so
-  prompting for them would ask a question with no useful answer.
+  approved meaningfully): reads of `.env*`, `secrets/**`, SSH/GPG keys
+  and `id_*`/`*.pem`/`*.key`, cloud credentials (`.aws`, `.kube`,
+  `.config/gcloud`, `.azure`, `.docker/config.json`), git/network
+  credentials (`.git-credentials`, `.netrc`), language-ecosystem tokens
+  (`.pypirc`, `.npmrc`, `.Renviron`), research-data-transfer credentials
+  (`.irods`, `.globus*`, `.ncbi`, `*.ngc`), database credentials
+  (`.pgpass`, `.my.cnf`), shell history, and anything named
+  `*credentials*`/`*secret*`/`*_token`; `cat ~/.ssh/*`;
+  `env`/`printenv`/`set`; `curl/wget | shell`; and `sudo` plus the
+  root-only package managers (`dnf`/`yum`/`rpm`) — those need
+  privileges an unprivileged account will never have, so prompting for
+  them would ask a question with no useful answer.
+
+**Path-rule anchoring matters, and getting it wrong is silent.** `Read`
+and `Edit` patterns use gitignore syntax with four different anchorings:
+`//path` is absolute from the filesystem root, `~/path` is
+home-relative, `/path` is relative to *the settings file's own
+location*, and a bare `path` is relative to the *current directory*.
+Because these rules ship in **user** settings, only `//` and `~/` apply
+across every project — a bare `Read(.env)` would protect just the
+directory Claude happens to be started in. Every `Read`/`Edit` deny
+entry here is therefore `//**/`-anchored. Keep it that way when adding
+entries.
 
 Rules are evaluated `deny` → `ask` → `allow`, first match wins. Note
 that a Bash rule matches the command text Claude writes, so it is not a
