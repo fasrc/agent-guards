@@ -28,7 +28,7 @@ This repo encodes a specific architecture for how Claude Code guidance should be
    `global/settings.json`, and the `cannoncluster` skill
    (`global/skills/cannoncluster/`). The source of truth for cluster
    policy, security rules, approval gates, and the enforced permission
-   allow/deny list behind them — a fixed standard, identical across
+   allow/ask/deny lists behind them — a fixed standard, identical across
    every unprivileged account, that governs *every* project the account
    touches. No placeholders; never edited per account or per project.
 2. **Account** — `global/account.md` (deployed as `~/.claude/account.md`,
