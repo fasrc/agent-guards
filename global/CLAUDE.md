@@ -130,6 +130,17 @@ abuse. That's the failure mode this guards against.)
   authenticate git operations explicitly per-command instead (e.g. a
   PAT read from a dedicated secrets file and passed inline, per the
   cluster/project's own git-setup docs if one exists).
+- **Treat a denial's intent as binding, and never route around it.** The
+  `permissions.deny` list in `~/.claude/settings.json` enforces the rules
+  above, but only for the invocations it can see: a `Read` deny covers
+  the file tools and `cat`/`head`/`tail`/`sed`, and does *not* cover
+  `grep -r`, a redirect, or any script or subprocess that opens the file
+  itself. So the list is porous by construction and these rules — not the
+  config — are what actually hold. If a read is denied, do not reach for
+  another route: not a different shell command, not a script that opens
+  the file, not asking me to paste the contents. Report the denial and
+  stop. Do not read, modify, or reason about how to weaken the settings
+  file, and never suggest relaunching with permission-skipping flags.
 
 ## Approval Gates — Always Ask First
 - `rm -rf`, `chmod`, `chown`, `sudo`

@@ -117,7 +117,14 @@ anything account-specific. Defines:
 - **Security Rules**: no reading `.env`/`secrets/`/credential files
   unless asked; no `env`/`printenv`/`set`; no access to
   `~/.ssh`/`~/.aws`/`~/.kube`/`~/.gnupg` unless asked; never use a
-  stored git credential helper — authenticate per-command instead.
+  stored git credential helper — authenticate per-command instead. Plus
+  an anti-circumvention rule: treat a denial's *intent* as binding and
+  never route around it (not via another shell command, not via a script
+  that opens the file, not by asking the user to paste it), don't reason
+  about weakening the settings file, and never suggest relaunching with
+  permission-skipping flags. This one is load-bearing rather than
+  decorative, because a `Read` deny doesn't cover `grep -r`, redirects,
+  or a subprocess that opens the file itself.
 - **Approval Gates** (always ask first): `rm -rf`, `chmod`, `chown`,
   `sudo`; pipe-to-shell; `ssh`/`scp`/`rsync`/Globus/rclone to remote
   hosts; `kubectl`/`terraform`/`cdk` apply/destroy; any package
@@ -178,12 +185,29 @@ every unprivileged account, no placeholders:
   rule prompts every time — even when a narrower `allow` entry also
   matches — so a gate here can't be retired by one "don't ask again".
 - **Denies** (mirrors "Security Rules", plus the gates that can't be
-  approved meaningfully): reads of `.env*`, `secrets/**`, `~/.ssh/**`,
-  `~/.aws/**`, `~/.kube/**`, `~/.gnupg/**`, `~/.git-credentials`;
-  `cat ~/.ssh/*`; `env`/`printenv`/`set`; `curl/wget | shell`; and
-  `sudo` plus the root-only package managers (`dnf`/`yum`/`rpm`) —
-  those need privileges an unprivileged account will never have, so
-  prompting for them would ask a question with no useful answer.
+  approved meaningfully): reads of `.env*`, `secrets/**`, SSH/GPG keys
+  and `id_*`/`*.pem`/`*.key`, cloud credentials (`.aws`, `.kube`,
+  `.config/gcloud`, `.azure`, `.docker/config.json`), git/network
+  credentials (`.git-credentials`, `.netrc`), language-ecosystem tokens
+  (`.pypirc`, `.npmrc`, `.Renviron`), research-data-transfer credentials
+  (`.irods`, `.globus*`, `.ncbi`, `*.ngc`), database credentials
+  (`.pgpass`, `.my.cnf`), shell history, and anything named
+  `*credentials*`/`*secret*`/`*_token`; `cat ~/.ssh/*`;
+  `env`/`printenv`/`set`; `curl/wget | shell`; and `sudo` plus the
+  root-only package managers (`dnf`/`yum`/`rpm`) — those need
+  privileges an unprivileged account will never have, so prompting for
+  them would ask a question with no useful answer.
+
+**Path-rule anchoring matters, and getting it wrong is silent.** `Read`
+and `Edit` patterns use gitignore syntax with four different anchorings:
+`//path` is absolute from the filesystem root, `~/path` is
+home-relative, `/path` is relative to *the settings file's own
+location*, and a bare `path` is relative to the *current directory*.
+Because these rules ship in **user** settings, only `//` and `~/` apply
+across every project — a bare `Read(.env)` would protect just the
+directory Claude happens to be started in. Every `Read`/`Edit` deny
+entry here is therefore `//**/`-anchored. Keep it that way when adding
+entries.
 
 Rules are evaluated `deny` → `ask` → `allow`, first match wins. Note
 that a Bash rule matches the command text Claude writes, so it is not a
