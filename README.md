@@ -29,7 +29,7 @@ guidance files, the `settings.json` permission files, and the skill:
    `global/settings.json`, and the `global/skills/cannoncluster/` skill.
    Fixed and identical for every unprivileged Cannon/FASSE account: cluster
    policy, security rules, approval gates, the enforced permission
-   allow/deny list behind them, and the shared SLURM/filesystem/git
+   allow/ask/deny lists behind them, and the shared SLURM/filesystem/git
    mechanics reference. No placeholders; never edited per account or
    per project.
 2. **Account** — `global/account.md` (deployed as `~/.claude/account.md`)
@@ -64,7 +64,7 @@ project it's working in.
     and storage-tier facts, resolved once via a first-run discovery
     pass.
   - `global/settings.json` — baseline Claude Code settings, plus the
-    universal permission allow/deny list (fixed, no placeholders).
+    universal permission allow/ask/deny lists (fixed, no placeholders).
   - `global/settings.local.json` — the per-account permission
     counterpart to `global/settings.json`: only the placeholder
     entries that vary per account.
