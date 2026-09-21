@@ -1,15 +1,15 @@
 # FAS RC Cannon/FASSE — Standard Claude Code Guidance for Unprivileged Accounts
 
-> This file is a fixed standard: its content is intentionally identical
-> for every unprivileged FAS RC account on Cannon and FASSE. It has no
-> placeholders and nothing to resolve on first run — account-specific
-> facts (username, groups, FASSE status, lab storage paths, default
-> partition) live in a separate, imported `~/.claude/account.md` file
-> (see below), resolved once per account rather than hardcoded here or
-> re-derived every session. Anything genuinely project-specific belongs
-> in a per-project `CLAUDE.md` instead (see "Project CLAUDE.md files"
-> below) — don't add either kind of exception here. Update this file
-> only for guidance that's true for any unprivileged account.
+> Fixed universal standard: identical for every unprivileged FAS RC
+> account on Cannon and FASSE, with no placeholders and nothing to
+> resolve on first run. Resolved *account* facts (identity, groups,
+> FASSE status, default partition, storage-tier paths, env-manager
+> preference) belong in the imported `~/.claude/account.md`, not here.
+> Anything genuinely *project*-specific — a different default partition
+> or storage tier for one project's jobs — belongs in that project's own
+> `CLAUDE.md`, which must follow and never contradict this file. Add
+> neither kind of exception here; edit this file only for guidance
+> that's true of *any* unprivileged account.
 
 This account's resolved identity, FASSE status, and defaults are
 imported automatically below: @~/.claude/account.md (template lives at
@@ -134,17 +134,6 @@ skill or CLAUDE.md file can go stale or simply be wrong — e.g. a
 netscratch `touch` trick to dodge a purge might look like a
 reasonable shortcut, but FASRC's actual policy calls it filesystem
 abuse. That's the failure mode this guards against.)
-
-## Project CLAUDE.md files
-This global file is a fixed, universal standard — it stays the same
-across every unprivileged Cannon/FASSE account and should not be edited
-to add personal or lab-specific defaults. Resolved account facts
-(identity, FASSE status, default partition, storage paths, env-manager
-preference) belong in `~/.claude/account.md` (imported above), not here.
-A per-project `CLAUDE.md` must follow (not contradict) this file; it's
-the right place for anything genuinely *project*-specific (a different
-default partition or storage tier for that project's jobs) that
-shouldn't live in either the account-wide `account.md` or this standard.
 
 ## Security Rules
 - Do NOT read or relay `.env`, `secrets/`, or credential files unless I ask.
