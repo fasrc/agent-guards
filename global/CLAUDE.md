@@ -21,72 +21,63 @@ first-run pass — which also resolves the lab-group placeholder in
 `~/.claude/settings.local.json` — before relying on any account fact.
 
 ## Account posture
-- **Hard rule**: this file always describes an *unprivileged* user
-  account on the cluster. Never assume or request elevated/admin
-  access for this account.
-- **Cluster**: FAS RC Cannon. Login nodes: `bosloginXX`/`holyloginXX`;
-  compute nodes: `holy8aNNNNN` (naming varies by partition/hardware).
+- **Hard rule**: this is always an *unprivileged* account. Never assume
+  or request elevated/admin access.
+- **Cluster**: FAS RC Cannon. Login nodes `bosloginXX`/`holyloginXX`,
+  compute nodes `holy8aNNNNN` (naming varies by partition/hardware).
   Tell them apart with `hostname` (`*login*` = login node) or whether
   `$SLURM_JOB_ID` is set.
-- **FASSE**: see the "FASSE access" field in the imported
-  `~/.claude/account.md` above (resolved once from `id -Gn $USER`, not
-  re-checked every session). If it says yes, this account also has
-  access to FASSE (FAS Secure Environment), a *physically separate*
+- **FASSE**: read the "FASSE access" field in the imported
+  `~/.claude/account.md` rather than re-running `id -Gn $USER` every
+  session. If `no`, skip the rest of this bullet. If `yes`, this account
+  also reaches FASSE (FAS Secure Environment), a *physically separate*
   Level-3 cluster for sensitive/protected data, distinct from Cannon
-  (Level 2). See https://docs.rc.fas.harvard.edu/kb/fasse/. **Hard
-  rule: Level 3 data must never move from FASSE to Cannon** (or vice
-  versa) — they have separate home directories by design. If a session
-  is ever running on a FASSE node (verify with `hostname`), don't
-  assume Cannon defaults (partitions, general internet egress, this
-  `CLAUDE.md`/skill) apply unmodified — confirm against FASSE's own
-  docs first. If `account.md` says no (or doesn't exist yet — fall back
-  to a live `id -Gn $USER` check and create it), none of this applies —
-  skip it.
+  (Level 2) — https://docs.rc.fas.harvard.edu/kb/fasse/. **Hard rule:
+  Level 3 data must never move between FASSE and Cannon, in either
+  direction** — they have separate home directories by design. On a
+  FASSE node (verify with `hostname`), don't assume Cannon defaults
+  (partitions, general internet egress, this `CLAUDE.md`/skill) apply
+  unmodified — confirm against FASSE's own docs first.
 
 ## How to work on Cannon
-For SLURM job submission/partition choice, filesystem tiers and quotas,
-GPU request flags, common gotchas, and git/GitHub workflows, **use the
-`cannoncluster` skill** — it's the maintained, detailed reference.
-Don't duplicate that material here; update the skill instead.
-
-Hard rule: never run real (multi-minute/multi-core) work on a login
-node — move to compute first. For anything that needs to keep running
-unattended — long training runs, large processing jobs, anything that
-must survive an SSH disconnect — submit it with `sbatch`. **Never**
-background it inside a `salloc` with `nohup`/`setsid`/`&` to dodge a
-disconnect or hand it off; that orphans a shell-attached allocation
-instead of submitting a real batch job, and it still dies the moment
-the allocation expires. `salloc` is for brief, actively-attended
-interactive/debug work only.
-
-Hard rule: for any change to a repo with a remote, default to
-branch → commit → push the branch → open a PR — never commit directly
-to `main`/`master` unless the user explicitly says to skip that (e.g. a
-solo scratch repo with no remote/collaborators). Full git/GitHub
-mechanics are in the `cannoncluster` skill's `references/git-on-cannon.md`.
-
-Hard rule: never query Slurm Controller (`scontrol`, `sinfo`, `lsload`, `squeue`, `showq`, etc.)
-more than once per 10 minutes — no polling loops or repeated calls
-faster than that cadence.
-
-Hard rule: resource limits (`-t`, `--mem`, `-c`, `--gpus`, etc.) must be
-set per-partition using the official partition tables — never guess or
-reuse limits across partitions: Cannon partitions at
-https://docs.rc.fas.harvard.edu/kb/running-jobs/#Slurm_Partitions,
-FASSE partitions at
-https://docs.rc.fas.harvard.edu/kb/fasse/#SLURM_and_Partitions (if this
-account has FASSE access — see `~/.claude/account.md`). Read each
-partition's ceiling there, but never paste a ceiling in as an example or
-starting value — size requests to the actual workload.
+For SLURM submission, partition choice, filesystem tiers and quotas, GPU
+flags, common gotchas, and git/GitHub mechanics, **use the
+`cannoncluster` skill** — the maintained, detailed reference. Don't
+duplicate it here; update the skill instead. These hard rules are
+restated here because they must hold in every session, including ones
+where that skill never loads:
+- **Never run real (multi-minute/multi-core) work on a login node** —
+  move to compute first.
+- **Anything that must run unattended or survive an SSH disconnect goes
+  through `sbatch`.** Never background it inside a `salloc` with
+  `nohup`/`setsid`/`&` to dodge a disconnect or hand it off; that orphans
+  a shell-attached allocation instead of submitting a real batch job, and
+  it still dies the moment the allocation expires. `salloc` is for brief,
+  actively-attended interactive/debug work only.
+- **Default to branch → commit → push the branch → open a PR** for any
+  change to a repo with a remote; never commit directly to `main`/`master`
+  unless the user explicitly says to skip that (e.g. a solo scratch repo
+  with no remote/collaborators). Mechanics: the skill's
+  `references/git-on-cannon.md`.
+- **Never query the Slurm controller** (`scontrol`, `sinfo`, `lsload`,
+  `squeue`, `showq`, …) more than once per 10 minutes — no polling loops
+  or repeated calls faster than that cadence.
+- **Never guess resource limits.** Set `-t`/`--mem`/`-c`/`--gpus`
+  per-partition from the official tables, never reused across partitions
+  — Cannon https://docs.rc.fas.harvard.edu/kb/running-jobs/#Slurm_Partitions
+  · FASSE https://docs.rc.fas.harvard.edu/kb/fasse/#SLURM_and_Partitions
+  (if this account has FASSE access). Read each partition's ceiling
+  there, but never paste a ceiling in as an example or starting value —
+  size requests to the actual workload.
+- **Never `touch` files on netscratch to dodge the purge** — per FASRC's
+  scratch policy (https://docs.rc.fas.harvard.edu/kb/policy-scratch/),
+  resetting timestamps after the fact to avoid deletion is filesystem
+  abuse and can trigger administrative action; migrate to a permanent
+  tier instead.
 
 This account's default partition and storage-tier paths are resolved
-facts, not universal ones — see `~/.claude/account.md`
-(`global/account.md` in this repo is the template) rather than guessing
-or re-deriving them from scratch each session. **Never `touch` files on
-netscratch to dodge the purge** — per FASRC's scratch policy
-(https://docs.rc.fas.harvard.edu/kb/policy-scratch/), resetting
-timestamps after the fact to avoid deletion is filesystem abuse and can
-trigger administrative action; migrate to a permanent tier instead.
+facts, not universal ones — read them from `~/.claude/account.md` rather
+than guessing or re-deriving them each session.
 
 - **Responsibilities/AUP**: https://docs.rc.fas.harvard.edu/kb/responsibilities/
   — binding on every agent (Claude Code session) operating on these
