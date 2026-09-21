@@ -38,6 +38,11 @@ have bitten real users on Cannon and are worth checking when something
   `SKILL.md`'s "Long jobs must go through `sbatch`" section.
 - **`scancel` is your friend** — orphaned jobs accumulate; check
   `squeue -u $USER` periodically.
+- **Don't hammer the Slurm controller.** `squeue`/`sinfo`/`scontrol`/
+  `lsload`/`showq` at most once per 10 minutes — no polling loops, no
+  repeated calls faster than that cadence. "Periodically" above means
+  that cadence, not a watch loop. The account's `CLAUDE.md` carries this
+  as a hard rule and is authoritative.
 
 ## Filesystems
 
@@ -58,7 +63,9 @@ have bitten real users on Cannon and are worth checking when something
 - **`/scratch` is per-node**, wiped between jobs. Don't expect files
   to persist after `salloc` exits.
 
-## Python / Lmod
+## Languages and Lmod
+
+### Python
 
 - **`PYTHONPATH` leaks into venvs and conda envs.** Set in `~/.bashrc`,
   it's *prepended* to every Python invocation. Symptom: "I just `pip
@@ -77,6 +84,37 @@ have bitten real users on Cannon and are worth checking when something
 - **GPU JAX/PyTorch wheels** bundle CUDA 12 — no Lmod CUDA module
   needed. If you `module load cudnn/...` *and* install GPU JAX, the
   duplicate cuDNN can cause runtime conflicts. Pick one.
+
+### R
+
+- **Never size R parallelism with `parallel::detectCores()`.** Per FASRC,
+  "it detects the number of physical CPU cores on the compute node, not
+  the number allocated to your job" — so it oversubscribes the node and
+  hurts neighboring jobs, exactly the failure mode described in
+  [`performance.md`](performance.md) for thread-count variables. Use
+  `parallelly::availableCores()` (from the `parallelly` package), which
+  returns the CPUs allocated to the job. See
+  https://docs.rc.fas.harvard.edu/kb/r-parallel/.
+- **RStudio Server on OOD can't see Lmod or Slurm.** It runs in a
+  Bioconductor/rocker container, so `module load` and
+  `salloc`/`sbatch`/`srun` aren't available from inside it. Fine for
+  single-node multi-core work; use RStudio Desktop (or plain `Rscript`
+  under `sbatch`) for anything multi-node. See
+  https://docs.rc.fas.harvard.edu/kb/r-packages/.
+
+### Stata
+
+- **Stata writes temp files to `/tmp` by default**, so a job whose
+  datasets exceed `/tmp` dies with "I/O error writing .dta file" — which
+  reads like data corruption but is just a full filesystem. Repoint it at
+  node-local scratch before launching:
+  ```bash
+  export STATATMP=/scratch/$USER/stata_dir
+  mkdir -p $STATATMP
+  ```
+  `/scratch` is per-node and wiped between jobs (see above), which is
+  what you want for temp files, and FASRC notes it outperforms a lab
+  share here. See https://docs.rc.fas.harvard.edu/kb/stata-on-cluster/.
 
 ## Git / GitHub
 
