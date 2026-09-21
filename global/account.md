@@ -13,7 +13,12 @@
 > `~/.claude/settings.local.json` (template at `global/settings.local.json`
 > in this repo) — substitute only that placeholder text; never add,
 > remove, or otherwise change other permission entries in that file as
-> part of this pass. Re-run the relevant command and update a bullet
+> part of this pass. The `<your_lab>` substitution isn't strictly a
+> first-run step either: any later session that still finds the literal
+> placeholder in `~/.claude/settings.local.json` should do the
+> substitution then. It's a find-and-replace on an already-established
+> fact, not a chance to grant new permissions. Re-run the relevant
+> command and update a bullet
 > whenever that fact actually changes (new lab, new group, new default
 > partition — re-run the `settings.local.json` substitution too if the
 > lab group changes) — don't let it go stale. Never copy resolved values from this file

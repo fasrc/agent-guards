@@ -14,18 +14,11 @@
 This account's resolved identity, FASSE status, and defaults are
 imported automatically below: @~/.claude/account.md (template lives at
 `global/account.md` in this repo — copy it to `~/.claude/account.md` and
-fill it in once per account; re-run the discovery commands there if
-your groups or lab change, not this file).
-
-If `~/.claude/settings.local.json` still contains a literal `<your_lab>`
-placeholder (template at `global/settings.local.json` in this repo),
-resolve it now using this account's own primary lab group from the
-imported `account.md` above, the same discovery pass that resolves
-`account.md`'s own placeholders. Substitute only that literal
-placeholder text — never add, remove, or otherwise change any other
-permission entry in that file without being asked; this is a
-find-and-replace on an already-established fact, not a chance to grant
-new permissions.
+fill it in once per account; re-run the discovery commands there if your
+groups or lab change, not this file). If that file is missing the import
+silently resolves to nothing: create it from the template and run its
+first-run pass — which also resolves the lab-group placeholder in
+`~/.claude/settings.local.json` — before relying on any account fact.
 
 ## Account posture
 - **Hard rule**: this file always describes an *unprivileged* user
