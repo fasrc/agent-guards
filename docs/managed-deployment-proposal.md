@@ -1,0 +1,207 @@
+# Proposal: deploy `agent-guards` permission rules as managed settings
+
+**To:** FAS RC Research Computing staff
+**From:** maintainers of [`fasrc/agent-guards`](https://github.com/fasrc/agent-guards)
+**Status:** proposal — nothing in this repository depends on it being accepted
+
+---
+
+## The ask, stated narrowly
+
+Deploy the `permissions.deny` and `permissions.ask` arrays from
+[`global/settings.json`](../global/settings.json) to the managed settings location on
+Cannon login and compute nodes:
+
+```
+/etc/claude-code/managed-settings.json
+```
+
+Optionally alongside two keys that only become meaningful at this tier:
+
+- `allowManagedPermissionRulesOnly: true` — "makes managed settings the only settings
+  source of permission rules."
+- `disableBypassPermissionsMode: "disable"` — already in our file, and it does work from
+  user settings ("a user can set it in their own settings to lock themselves out of bypass
+  mode"). But self-imposed and site-imposed are different things: at user tier the user
+  who set it can also delete it. Managed is the only placement where it's a policy rather
+  than a preference.
+
+**That is the whole request.** Everything else in this repository stays exactly where it
+is — copied into each user's own `~/.claude/` by that user, as today. The out-of-scope
+list below is exhaustive and deliberate.
+
+We are **not** asking for a container, a module, a wrapper script, or any change to how
+Claude Code is installed.
+
+## Why managed rather than per-user
+
+Three reasons, in descending order of importance.
+
+**1. It is the only tier where a denial cannot be edited away.** Managed settings apply
+"above every other level, so no user, project, local, or `--settings` value overrides
+them." Today the same rules live in each user's own `~/.claude/settings.json`, which that
+user can edit, truncate, or simply never install. For rules whose entire purpose is to
+stop a credential read or an accidental `rm -rf`, self-service enforcement is the weakest
+possible arrangement.
+
+**2. It fixes distribution, which currently doesn't work.** The deployment mechanism today
+is "copy these files into your home directory." On the one account we can observe closely,
+the deployed copy has drifted from the repository **four separate times** — each time
+silently, each time leaving the user running stale rules while believing otherwise. A
+central file has no drift mode.
+
+**3. Some of what we've written only functions when managed.** While preparing this
+proposal we found that `global/settings.json` sets `allowManagedMcpServersOnly: true` —
+which is a **managed-only key**. Per the documentation, Claude Code "reads the following
+keys only from a managed source; placing them in user or project settings files has no
+effect." So that line is currently inert, and there is no way for us to make it work from
+where we are. Several adjacent controls are in the same category:
+`allowManagedPermissionRulesOnly`, `allowManagedHooksOnly`,
+`sandbox.filesystem.allowManagedReadPathsOnly`,
+`sandbox.network.allowManagedDomainsOnly`. A site that wants any of these has to deploy
+them centrally; there is no user-tier equivalent.
+
+## What the rules actually are
+
+Two arrays, both currently in [`global/settings.json`](../global/settings.json):
+
+- **`deny`** — reads of credential material: `.env` files, `secrets/**`, SSH/GPG keys,
+  cloud credentials (`.aws`, `.kube`, `.config/gcloud`, `.azure`, Docker config), git and
+  network credentials (`.git-credentials`, `.netrc`), language-ecosystem tokens
+  (`.pypirc`, `.npmrc`, `.Renviron`), research-data-transfer credentials (`.irods`,
+  `.globus*`, `.ncbi`, `*.ngc`), database credentials (`.pgpass`, `.my.cnf`), shell
+  history, and anything named `*credentials*`/`*secret*`/`*_token`. Plus `env`/`printenv`/
+  `set`, pipe-to-shell, and `sudo` and the root-only package managers.
+- **`ask`** — the approval gates: `rm -rf`, `chmod`/`chown`, `ssh`/`scp`/`rsync`/`rclone`,
+  user-level package installs, and `git push` to `main`/`master` or any force-push. An
+  `ask` rule prompts every time and, unlike an absent rule, cannot be retired by a single
+  "don't ask again."
+
+All `Read`/`Edit` patterns are anchored `//**/…` — absolute from the filesystem root — so
+they apply in every directory rather than only the one a session happened to start in.
+
+## Explicitly out of scope
+
+Every file in `global/` and every key in `global/settings.json` is either requested above
+or listed here. Nothing is unaccounted for.
+
+| Not requested | Why |
+|---|---|
+| **`permissions.allow`** | A managed `allow` is *equally* unoverridable. Forcing `Read(//n/holylabs/**)` on every account, with no way for a lab holding more sensitive data to narrow it, would make things worse rather than better. This belongs at user tier. |
+| **`global/CLAUDE.md`** (as `/etc/claude-code/CLAUDE.md`) | Deferred deliberately. A managed CLAUDE.md is delivered to everyone and "cannot be excluded by individual settings" — but the documentation is explicit that Claude "treats them as context, not enforced configuration. To block an action regardless of what Claude decides, use a PreToolUse hook instead." So it would buy guaranteed *delivery* of prose and no enforcement. Worth revisiting later; it would muddy this request. |
+| **`global/account.md`**, **`global/settings.local.json`** | Per-account by construction — identity, group, default partition, lab storage paths. Meaningless at machine scope. |
+| **`theme`** | User preference. Managing it would be intrusive for no benefit. |
+| **`env`** (telemetry/traffic keys), **`deniedMcpServers`** | Defensible as site policy and we'd accept them being included, but they work fine at user tier, so we're not asking. `deniedMcpServers` in particular "still merges from all sources." |
+| **`allowedMcpServers`** | Empty (`[]`) in our file today. It's the list that `allowManagedMcpServersOnly` locks, so if you enable that lock you'd want to set this deliberately at the same time rather than inherit our empty value. Raised so the pair isn't split by accident; not something we're asking you to adopt as written. |
+| **`$schema`**, **`mcpServers`** | Structural / empty. |
+| **`global/skills/cannoncluster/`** | A skill, not settings. Loaded from the user's own `~/.claude/skills/`; no managed equivalent is being requested. |
+| **FASSE** | A separate environment and a separate decision. We are not proposing that acceptance here implies anything for FASSE. |
+
+## Delivery, including the part that isn't easy
+
+- **Login nodes** can take an ordinary configuration-management drop. The documentation
+  names MDM, Group Policy, Ansible "or similar tools"; a file resource in whatever manages
+  `bosloginXX`/`holyloginXX` is sufficient. There is also an optional
+  `/etc/claude-code/managed-settings.d/` drop-in directory if you'd rather compose the
+  policy from fragments than own a single file.
+- **Compute nodes are the awkward half.** A session frequently starts inside an
+  allocation, so the rules need to be present on the compute node too — and a per-job node
+  can't be reached after the fact. That means baking the file into the node image rather
+  than dropping it on a running host. We don't know your image pipeline well enough to
+  say how much work that is; it may be the deciding factor, and if it makes the whole
+  thing impractical we'd rather hear that early.
+- **Precedence within managed sources**: if FAS RC ever also delivers settings via the
+  claude.ai console or MDM, note that the default `managedSourcesBehavior` is
+  `"first-wins"` — Claude Code uses the highest-ranked source that delivers any policy key
+  and ignores the rest. Setting it to `"merge"` in the highest-ranked source combines them.
+
+## Blast radius — the honest part
+
+Today a defect in these rules affects the handful of people who have copied them. Under
+this proposal it affects every Claude Code user on the cluster.
+
+That is not hypothetical. In September 2026 we found and fixed a real defect in exactly
+these rules ([PR #36](https://github.com/fasrc/agent-guards/pull/36)): three `deny`
+entries were written as bare relative patterns (`Read(.env)`), which anchor to the
+*current directory*, so they only ever protected whichever directory a session started in
+rather than every project. That bug was live for weeks. Under managed deployment it would
+have been live for everyone, and we would not have found it any faster.
+
+We think the right response is for us to close the gaps that let that happen, before you
+deploy anything — not to ask you to absorb the risk.
+
+## What we commit to before deployment
+
+These are prerequisites we're volunteering, not conditions you should have to impose:
+
+1. **Automated validation in CI.** The repository currently has none. Before we'd ask you
+   to deploy, CI will assert on every change that: the JSON parses; every rule in the
+   prose policy has a matching entry in the correct permissions array and vice versa; no
+   `Read`/`Edit` deny rule is relative-anchored (the #36 defect, permanently guarded); and
+   the shell helpers pass `shellcheck`.
+2. **Tagged releases and a CHANGELOG.** You need to be able to say which version is
+   deployed and what changed between versions. Neither exists today.
+3. **A second reviewer.** 76 of the repository's 81 commits are from one author. A
+   standard intended for every unprivileged FAS RC account should have more than one
+   person's judgement in it, and managed deployment is the point at which that stops being
+   a theoretical objection.
+
+## One question we can't answer ourselves
+
+If a managed `/etc/claude-code/CLAUDE.md` is ever deployed (not part of this request, but
+relevant to the design): **does an `@~/.claude/account.md` import inside it resolve to the
+invoking user's home directory?**
+
+Our whole per-account layer depends on that import resolving per-user. We can't test it —
+`/etc` isn't ours to write, and `$HOME` is read-only inside a Claude Code session. With
+root it's a one-minute check: drop a one-line file at that path containing the import, run
+`claude` as two different users, and see whether each picks up their own `account.md`.
+
+If the answer is no, the per-account layer needs redesigning before a managed CLAUDE.md
+could ever work, and we'd want to know that now rather than later. Purely informational —
+nothing in this proposal is blocked on it.
+
+## Verification and rollback
+
+- **Confirm it's in force**: run `/status` inside Claude Code on a target node. The
+  `Setting sources` line will show `Enterprise managed settings (file)`. `claude doctor`
+  also names the source and key when a managed value isn't the one in force.
+- **Spot-check behaviour**: reading `~/.aws/credentials` should be refused outright;
+  `chmod 755 x` and `git push origin main` should prompt; `git diff` and `git status`
+  should not.
+- **Rollback** is removing the file. There is no state to unwind, no migration, and no
+  user-visible artifact left behind.
+- **If you'd rather ship one artifact than two**, a `claudeMd` key can carry managed
+  CLAUDE.md content inline inside `managed-settings.json` — noted for completeness, though
+  we're not requesting the CLAUDE.md half.
+
+## Why not the containerised approach
+
+For contrast: [`ycrc/claude-mod`](https://github.com/ycrc/claude-mod) (Yale) solves the
+same problem by shipping an Apptainer container plus an EasyBuild module plus a host-side
+launcher, with managed settings baked into a read-only image. It is a stronger boundary
+than what we're proposing — the filesystem is empty by default rather than merely
+policy-restricted.
+
+We're not proposing it because it's a different kind of project: it requires an
+administrator-owned distribution channel, it changes how users invoke Claude Code
+(`module load`), and it makes the guardrails inseparable from a specific container build.
+`agent-guards` is deliberately a set of configuration templates that an unprivileged
+account can adopt on its own. Managed settings are the one piece that genuinely cannot be
+done from an unprivileged account — which is why it's the only thing we're asking for.
+
+---
+
+## References
+
+Every path and key above is quoted from the current documentation rather than from
+memory:
+
+- Managed settings, delivery mechanisms, managed-only keys, `managedSourcesBehavior`:
+  <https://code.claude.com/docs/en/managed-settings>
+- Settings precedence and the exceptions to it:
+  <https://code.claude.com/docs/en/settings>
+- Permission rule syntax, path anchoring, `deny`→`ask`→`allow` evaluation order, and the
+  limits of command-text matching: <https://code.claude.com/docs/en/permissions>
+- CLAUDE.md locations, load order, and the context-not-enforcement caveat:
+  <https://code.claude.com/docs/en/memory>
