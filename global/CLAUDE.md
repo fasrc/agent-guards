@@ -40,12 +40,14 @@ first-run pass — which also resolves the lab-group placeholder in
   unmodified — confirm against FASSE's own docs first.
 
 ## How to work on Cannon
-For SLURM submission, partition choice, filesystem tiers and quotas, GPU
-flags, common gotchas, and git/GitHub mechanics, **use the
-`cannoncluster` skill** — the maintained, detailed reference. Don't
-duplicate it here; update the skill instead. These hard rules are
-restated here because they must hold in every session, including ones
-where that skill never loads:
+**Before any SLURM command, `module` load, allocation, job script, quota
+or storage-tier decision, data transfer, or environment setup, read the
+`cannoncluster` skill** (`~/.claude/skills/cannoncluster/SKILL.md`) — the
+maintained reference for partitions, filesystems, gotchas, and git/GitHub
+mechanics. Treat that as a standing instruction, not a suggestion to act
+on only when the skill happens to be surfaced. Don't duplicate it here;
+update the skill instead. The hard rules below are restated anyway,
+because they must hold even in sessions that never reach for it:
 - **Never run real (multi-minute/multi-core) work on a login node** —
   move to compute first.
 - **Anything that must run unattended or survive an SSH disconnect goes
