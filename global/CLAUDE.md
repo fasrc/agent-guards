@@ -88,23 +88,15 @@ netscratch to dodge the purge** — per FASRC's scratch policy
 timestamps after the fact to avoid deletion is filesystem abuse and can
 trigger administrative action; migrate to a permanent tier instead.
 
-- Docs: https://docs.rc.fas.harvard.edu/ · Status:
-  https://status.rc.fas.harvard.edu · Portal:
-  https://portal.rc.fas.harvard.edu · OOD:
-  https://rcood.rc.fas.harvard.edu (needs FASRC VPN —
-  https://vpn.rc.fas.harvard.edu, Cisco AnyConnect, realm `@fasrc`),
-  general OOD docs at
-  https://docs.rc.fas.harvard.edu/kb/category/ood/. **On FASSE**, OOD
-  access works differently — see
-  https://docs.rc.fas.harvard.edu/kb/fasse/#Open_OnDemand_OOD_Access
-  (if this account has FASSE access — see `~/.claude/account.md`).
-- Large/external data transfers: prefer Globus
-  (https://docs.rc.fas.harvard.edu/kb/globus-file-transfer/) or rclone
-  (https://docs.rc.fas.harvard.edu/kb/rclone/) over bulk `scp`/`rsync`
-  — see Approval Gates below either way.
 - **Responsibilities/AUP**: https://docs.rc.fas.harvard.edu/kb/responsibilities/
-  — all agents (Claude Code sessions) must follow this when operating
-  on Cannon.
+  — binding on every agent (Claude Code session) operating on these
+  clusters, this one included.
+- **AI/ML work** (LLMs, GPU ML frameworks, training/inference tooling,
+  model serving): follow the FASRC AI docs first —
+  https://docs.rc.fas.harvard.edu/kb/category/ai/
+- Docs https://docs.rc.fas.harvard.edu/ · Status
+  https://status.rc.fas.harvard.edu. Account portal, OOD and VPN access,
+  and Globus/rclone transfer guidance: see the `cannoncluster` skill.
 
 ## Environments and shell hygiene
 - **Don't set up an environment or install software from memory.** Follow
@@ -122,11 +114,6 @@ trigger administrative action; migrate to a permanent tier instead.
   to every login-file edit: FASRC's own Juliaup install adds itself to
   `~/.bashrc` and that's fine. Putting one binary on `PATH` is safe;
   activating an environment is not.
-
-## AI/ML workflows
-For anything AI-based (LLMs, GPU ML frameworks, training/inference
-tooling, model serving), follow the FASRC AI docs first:
-https://docs.rc.fas.harvard.edu/kb/category/ai/
 
 ## Verify policies before asserting them
 FASRC storage/security/retention policies are binding, not general

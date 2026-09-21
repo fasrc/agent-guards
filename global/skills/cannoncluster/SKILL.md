@@ -37,8 +37,10 @@ sensitive data (see https://docs.rc.fas.harvard.edu/kb/fasse/). If
 `hostname` ever indicates a FASSE node, treat it as a different
 environment: don't assume this skill's Cannon defaults (partitions,
 general internet egress) carry over unmodified, and never move data
-between FASSE and Cannon. If the account isn't in `fasse_users`, none
-of this applies — skip it.
+between FASSE and Cannon. Open OnDemand access also works differently
+there — see
+https://docs.rc.fas.harvard.edu/kb/fasse/#Open_OnDemand_OOD_Access. If
+the account isn't in `fasse_users`, none of this applies — skip it.
 
 ## Choosing how to launch a job
 
@@ -393,7 +395,14 @@ dependencies beyond a normal Cannon shell.
 - Authoritative source: `https://docs.rc.fas.harvard.edu/`
 - Status / outages: `https://status.rc.fas.harvard.edu`
 - Account portal: `https://portal.rc.fas.harvard.edu`
-- OOD: `https://rcood.rc.fas.harvard.edu` (needs FASRC VPN)
+- OOD: `https://rcood.rc.fas.harvard.edu` — needs the FASRC VPN
+  (`https://vpn.rc.fas.harvard.edu`, Cisco AnyConnect, realm `@fasrc`).
+  OOD app docs: `https://docs.rc.fas.harvard.edu/kb/category/ood/`
+- **On FASSE**, OOD access works differently:
+  `https://docs.rc.fas.harvard.edu/kb/fasse/#Open_OnDemand_OOD_Access`
+- User responsibilities / AUP:
+  `https://docs.rc.fas.harvard.edu/kb/responsibilities/`
+- AI/ML work: `https://docs.rc.fas.harvard.edu/kb/category/ai/`
 
 **Tip**: appending `.md` to any `docs.rc.fas.harvard.edu` KB page URL
 (e.g. `https://docs.rc.fas.harvard.edu/kb/fasse/.md`) returns the raw
