@@ -153,3 +153,40 @@ have bitten real users on Cannon and are worth checking when something
 - **Different FASRC storage tiers can propagate ACLs slightly
   differently.** If a file "should" be readable but isn't, try
   recursive `chmod` rather than puzzling over the bits.
+
+## A constrained environment is not a broken one
+
+Claude Code sessions run inside a sandbox that deliberately restricts
+parts of the filesystem. When something is unreadable or unwritable,
+**that is usually the sandbox boundary, not a cluster fault** — so don't
+retry with variations, don't hunt for an alternative path, and don't
+escalate it to the user as an outage.
+
+- **A read-only `$HOME` inside a session is the sandbox, not the node.**
+  The session's mount namespace remounts the whole `/n/home*` tree `ro`
+  while leaving the project directory `rw`. The node itself is fine: the
+  same home is writable from the user's own shell on the same host, at
+  the same moment.
+- **You cannot diagnose this from inside.** `mount`, `findmnt`, and
+  `/proc/mounts` all report the *namespace's* view, so they will
+  faithfully tell you `/n/home10` is `ro` and give you no way to tell
+  sandbox from node. Don't cite them as proof of a cluster problem, and
+  don't go check the FASRC status page expecting an incident.
+- **Neither sandbox escape hatch helps.** Re-running the command with the
+  sandbox disabled doesn't change it, and toggling `/sandbox`
+  mid-session doesn't either — the namespace is built at session start,
+  so its ID is identical before and after. A write failing *with* the
+  sandbox disabled is therefore not evidence of a real filesystem
+  problem.
+- **The workaround is to hand the command to the user**, prefixed with
+  `!`, so it runs in their own shell outside the namespace. That is the
+  route for anything that has to land in `~/.claude`.
+- **Conversely, don't assume a reported failure means nothing happened.**
+  NFS lock-manager flakiness can report "Read-only file system" for a
+  write that actually succeeded. Verify with a fresh read before either
+  claiming success or retrying.
+
+Some paths inside the repo are bind-mounted to `/dev/null` by the
+sandbox (`.env*`, `.git/config`, shell rc files). Those show up as
+stray untracked entries in `git status` and as mysterious "Device or
+resource busy" on `rm`. They aren't real files and need no cleanup.
