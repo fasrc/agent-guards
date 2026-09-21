@@ -117,7 +117,14 @@ anything account-specific. Defines:
 - **Security Rules**: no reading `.env`/`secrets/`/credential files
   unless asked; no `env`/`printenv`/`set`; no access to
   `~/.ssh`/`~/.aws`/`~/.kube`/`~/.gnupg` unless asked; never use a
-  stored git credential helper — authenticate per-command instead.
+  stored git credential helper — authenticate per-command instead. Plus
+  an anti-circumvention rule: treat a denial's *intent* as binding and
+  never route around it (not via another shell command, not via a script
+  that opens the file, not by asking the user to paste it), don't reason
+  about weakening the settings file, and never suggest relaunching with
+  permission-skipping flags. This one is load-bearing rather than
+  decorative, because a `Read` deny doesn't cover `grep -r`, redirects,
+  or a subprocess that opens the file itself.
 - **Approval Gates** (always ask first): `rm -rf`, `chmod`, `chown`,
   `sudo`; pipe-to-shell; `ssh`/`scp`/`rsync`/Globus/rclone to remote
   hosts; `kubectl`/`terraform`/`cdk` apply/destroy; any package
