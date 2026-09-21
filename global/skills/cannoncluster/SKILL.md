@@ -272,7 +272,22 @@ More edge cases in [`references/gotchas.md`](references/gotchas.md). For
 code/resource efficiency, thread-count env vars, and `scrontab` guidance,
 see [`references/performance.md`](references/performance.md).
 
-## Modules and Python environments
+## Modules and environments
+
+**Don't set up an environment or install software from memory — follow
+FASRC's page for the language actually in use.** These pages are the
+authoritative procedure; this section only covers what they don't:
+
+| Language / tool | FASRC page |
+|---|---|
+| general overview | https://docs.rc.fas.harvard.edu/kb/installing-software-yourself/ |
+| Lmod / modules | https://docs.rc.fas.harvard.edu/kb/modules-intro/ |
+| Python | https://docs.rc.fas.harvard.edu/kb/python-package-installation/ |
+| R / RStudio | https://docs.rc.fas.harvard.edu/kb/r-packages/ (parallel: https://docs.rc.fas.harvard.edu/kb/r-parallel/) |
+| Julia | https://docs.rc.fas.harvard.edu/kb/julia/ |
+| MATLAB | https://docs.rc.fas.harvard.edu/kb/matlab/ |
+| Stata | https://docs.rc.fas.harvard.edu/kb/stata-on-cluster/ |
+| containers | https://docs.rc.fas.harvard.edu/kb/containers/ |
 
 Cannon uses Lmod (`module avail`, `module load X`). **Check the
 account's `~/.claude/account.md` and this project's `CLAUDE.md`
@@ -303,6 +318,28 @@ mamba install -y ...
 ```
 
 After activation, **always check** `echo $PYTHONPATH` (see gotcha 5).
+
+### conda/mamba hygiene on FASRC
+
+- **Keep `~/.condarc` empty or absent**, so channels resolve to
+  `conda-forge` and never `conda`/`defaults`. FASRC blocks
+  `repo.anaconda.com` at the network level for licensing reasons, so a
+  `defaults` channel fails outright rather than degrading. This applies
+  whenever conda/mamba is the package manager, including for non-Python
+  software (this skill's own `gh` recipe in
+  [`references/claude-code-github-pat-setup.md`](references/claude-code-github-pat-setup.md)
+  installs a Go binary that way). FASRC's Python build is Miniforge3 with
+  `conda-forge` already set as the default channel.
+- **Keep `conda init`/`source activate` out of `~/.bashrc` and
+  `~/.bash_profile`** — the account's `CLAUDE.md` carries this as a hard
+  rule. If a `conda initialize` block is already there, delete everything
+  between the two `conda initialize` markers.
+- **Create environments in an interactive session, not on a login node**
+  (`salloc` first) — installs are heavy enough to matter.
+- **Don't site environments in `$HOME`.** FASRC notes home has "very low
+  performance" for this; use a lab share, which also lets labmates share
+  the environment. See
+  [`references/filesystems.md`](references/filesystems.md#how-to-choose).
 
 ## Git and GitHub workflows on Cannon and FASSE
 

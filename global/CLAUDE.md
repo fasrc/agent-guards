@@ -106,18 +106,22 @@ trigger administrative action; migrate to a permanent tier instead.
   — all agents (Claude Code sessions) must follow this when operating
   on Cannon.
 
-## Python environments
-Environment-manager choice (conda/mamba vs. `uv`/venv) is a per-account
-or per-lab preference, not a cluster-wide rule — check
-`~/.claude/account.md` for a standing mandate; absent one, ask the user
-which they prefer (both are fully supported — see the `cannoncluster`
-skill for the tradeoffs). Whichever is used:
-- `module load python` before creating any environment.
-- If using conda/mamba: keep `~/.condarc` empty/absent (channel
-  `conda-forge`, not `conda`).
-- Keep `conda init`/`source activate` out of `~/.bashrc` — it breaks
-  batch jobs by activating an environment before `sbatch` scripts
-  expect one.
+## Environments and shell hygiene
+- **Don't set up an environment or install software from memory.** Follow
+  FASRC's page for the language actually in use — the `cannoncluster`
+  skill lists the per-language pages; the general entry points are
+  https://docs.rc.fas.harvard.edu/kb/installing-software-yourself/ and
+  https://docs.rc.fas.harvard.edu/kb/modules-intro/ for Lmod. Manager
+  choice (conda/mamba vs. `uv`/venv) is a per-account or per-lab
+  preference, not a cluster-wide rule: check `~/.claude/account.md` for a
+  standing mandate; absent one, ask rather than picking.
+- **Keep `conda init`/`source activate` out of `~/.bashrc` and
+  `~/.bash_profile`.** Activating an environment in a login file reorders
+  `PATH` for every shell, including every batch job, so `sbatch` scripts
+  silently run in the wrong environment. Note this does *not* generalise
+  to every login-file edit: FASRC's own Juliaup install adds itself to
+  `~/.bashrc` and that's fine. Putting one binary on `PATH` is safe;
+  activating an environment is not.
 
 ## AI/ML workflows
 For anything AI-based (LLMs, GPU ML frameworks, training/inference
