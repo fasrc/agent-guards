@@ -75,9 +75,9 @@ reuse limits across partitions: Cannon partitions at
 https://docs.rc.fas.harvard.edu/kb/running-jobs/#Slurm_Partitions,
 FASSE partitions at
 https://docs.rc.fas.harvard.edu/kb/fasse/#SLURM_and_Partitions (if this
-account has FASSE access — see `~/.claude/account.md`). Those pages
-also list each partition's defaults/max, which can be used directly for
-dry runs and example job submissions.
+account has FASSE access — see `~/.claude/account.md`). Read each
+partition's ceiling there, but never paste a ceiling in as an example or
+starting value — size requests to the actual workload.
 
 This account's default partition and storage-tier paths are resolved
 facts, not universal ones — see `~/.claude/account.md`
