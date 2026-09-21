@@ -169,10 +169,27 @@ every unprivileged account, no placeholders:
   lab, so this only avoids a redundant confirmation prompt); `module
   --version`/`module avail *`; `WebFetch(docs.rc.fas.harvard.edu)`;
   `git diff *`/`git status`.
-- **Denies**: `sudo *`, `rm -rf *`, `curl/wget | shell`,
-  `env`/`printenv`/`set`, `cat ~/.ssh/*`, `ssh *`/`scp *`,
-  `npm/pip/apt install *`, and reads of `.env*`, `secrets/**`,
-  `~/.ssh/**`, `~/.git-credentials`.
+- **Asks** (mirrors `global/CLAUDE.md`'s "Approval Gates — Always Ask
+  First", one entry per bullet): `rm -rf *`, `chmod *`/`chown *`;
+  `ssh *`/`scp *`/`rsync *`/`rclone *`/`globus *`;
+  `kubectl`/`terraform`/`cdk` apply/destroy; user-level package
+  installs (`npm`/`pip`/`pip3`/`conda`/`mamba`/`uv`/`cargo`/`gem`/
+  `brew`); `git push` to `main`/`master` and any force-push. An `ask`
+  rule prompts every time — even when a narrower `allow` entry also
+  matches — so a gate here can't be retired by one "don't ask again".
+- **Denies** (mirrors "Security Rules", plus the gates that can't be
+  approved meaningfully): reads of `.env*`, `secrets/**`, `~/.ssh/**`,
+  `~/.aws/**`, `~/.kube/**`, `~/.gnupg/**`, `~/.git-credentials`;
+  `cat ~/.ssh/*`; `env`/`printenv`/`set`; `curl/wget | shell`; and
+  `sudo` plus the root-only package managers (`dnf`/`yum`/`rpm`) —
+  those need privileges an unprivileged account will never have, so
+  prompting for them would ask a question with no useful answer.
+
+Rules are evaluated `deny` → `ask` → `allow`, first match wins. Note
+that a Bash rule matches the command text Claude writes, so it is not a
+security boundary around a program — `Bash(curl *)` doesn't stop
+`/usr/bin/curl` or `sh -c 'curl …'`. Sandboxing is the real
+enforcement.
 
 ### `global/settings.local.json` — per-account permission counterpart
 
