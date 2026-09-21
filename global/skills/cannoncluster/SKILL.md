@@ -301,6 +301,35 @@ instead mandate its own convention (a specific `environment.yml`,
 section. A project's own convention takes precedence over both the
 account default and this skill's ask-the-user fallback below.
 
+### Every Bash tool call is a fresh shell
+
+**Nothing you do to the shell persists into the next tool call.** Not
+`module load`, not `conda activate`/`source activate`, not `source`, not
+`export`, not `cd`, not an alias or shell function. Each invocation
+starts clean.
+
+This is the single most common way environment work silently goes wrong
+here: `mamba create` in one call, `source activate` in a second, and
+`mamba install` in a third *looks* fine — every command exits 0 — but the
+third one installs into whatever environment was active by default, not
+the one you just made. Nothing errors; the packages land in the wrong
+place.
+
+**So chain setup and use in one invocation with `&&`.** Inside an
+`sbatch` script this doesn't apply — a batch script is one shell — which
+is why the templates in `templates/` can put `module load` on its own
+line.
+
+```bash
+# right: one call
+module load python && mamba activate <project> && python analysis.py
+
+# wrong: three calls — the activation is gone by the third
+module load python
+mamba activate <project>
+python analysis.py        # runs against the wrong interpreter
+```
+
 Absent an account-specific mandate, **ask the user which they'd
 prefer** — stick with conda/mamba or switch to uv — rather than
 picking for them; both are fully supported:
@@ -308,18 +337,20 @@ picking for them; both are fully supported:
 ```bash
 # uv-managed venv (fast, modern, recommended unless the account's
 # CLAUDE.md says otherwise or they have existing conda investments)
-uv venv ~/.venvs/<project> --python 3.12
-source ~/.venvs/<project>/bin/activate
-uv pip install ...
+uv venv ~/.venvs/<project> --python 3.12 \
+  && source ~/.venvs/<project>/bin/activate \
+  && uv pip install ...
 
 # conda/mamba (use if the account already uses conda envs, or their
 # CLAUDE.md mandates it)
-mamba create -n <project> python=3.12 pip wheel -y
-source activate <project>
-mamba install -y ...
+module load python \
+  && mamba create -y -n <project> python=3.12 pip wheel \
+  && source activate <project> \
+  && mamba install -y ...
 ```
 
-After activation, **always check** `echo $PYTHONPATH` (see gotcha 5).
+After activation, **always check** `echo $PYTHONPATH` (see gotcha 5) —
+in the same invocation, for the reason above.
 
 ### conda/mamba hygiene on FASRC
 
