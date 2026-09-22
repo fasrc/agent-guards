@@ -76,10 +76,10 @@ because they must hold even in sessions that never reach for it:
   resetting timestamps after the fact to avoid deletion is filesystem
   abuse and can trigger administrative action; migrate to a permanent
   tier instead.
-
-This account's default partition and storage-tier paths are resolved
-facts, not universal ones — read them from `~/.claude/account.md` rather
-than guessing or re-deriving them each session.
+- **Never guess this account's default partition or storage-tier
+  paths** — they're resolved, per-account facts, not universal ones;
+  read them from `~/.claude/account.md` rather than re-deriving them
+  each session.
 
 - **Responsibilities/AUP**: https://docs.rc.fas.harvard.edu/kb/responsibilities/
   — binding on every agent (Claude Code session) operating on these
@@ -114,22 +114,21 @@ knowledge — don't state one as fact from memory or infer it from a
 skill file. Before asserting a rule about quotas, purges, data
 retention, or data classification, check the specific
 `docs.rc.fas.harvard.edu/kb/policy-*` (or relevant category) page. (A
-skill or CLAUDE.md file can go stale or simply be wrong — e.g. a
-netscratch `touch` trick to dodge a purge might look like a
-reasonable shortcut, but FASRC's actual policy calls it filesystem
-abuse. That's the failure mode this guards against.)
+skill or CLAUDE.md file can go stale or simply be wrong — e.g. the
+netscratch-purge rule above looks like a reasonable shortcut to bypass,
+but FASRC's actual policy calls that filesystem abuse. That's the
+failure mode this guards against.)
 
 ## Security Rules
 - Do NOT read or relay `.env`, `secrets/`, or credential files unless I ask.
 - Do NOT run `env`, `printenv`, or `set`.
 - Do NOT access `~/.ssh`, `~/.aws`, `~/.kube`, or `~/.gnupg` unless I ask.
 - Do NOT use `~/.git-credentials` or any global git credential helper
-  (`credential.helper=store`/`cache`/etc.) for git authentication in a
-  Claude Code session, even if one is configured on this account — it's
-  reserved for my own personal/interactive shell use. Always
-  authenticate git operations explicitly per-command instead (e.g. a
-  PAT read from a dedicated secrets file and passed inline, per the
-  cluster/project's own git-setup docs if one exists).
+  (`credential.helper=store`/`cache`/etc.), even if one is already
+  configured — it's reserved for my personal/interactive shell use.
+  Authenticate each git operation explicitly instead (e.g. a PAT read
+  from a dedicated secrets file and passed inline per the
+  cluster/project's own git-setup docs).
 - **Treat a denial's intent as binding, and never route around it.** The
   `permissions.deny` list in `~/.claude/settings.json` enforces the rules
   above, but only for the invocations it can see: a `Read` deny covers
