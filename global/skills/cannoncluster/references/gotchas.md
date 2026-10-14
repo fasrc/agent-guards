@@ -40,9 +40,13 @@ have bitten real users on Cannon and are worth checking when something
   `squeue -u $USER` periodically.
 - **Don't hammer the Slurm controller.** `squeue`/`sinfo`/`scontrol`/
   `lsload`/`showq` at most once per 10 minutes — no polling loops, no
-  repeated calls faster than that cadence. "Periodically" above means
-  that cadence, not a watch loop. The account's `CLAUDE.md` carries this
-  as a hard rule and is authoritative.
+  repeated calls faster than that cadence. Named failure mode: a
+  `while`/`until <check>; do sleep N; done` loop around any of these —
+  the generic "wait on a condition" shape Claude Code's own Bash tool
+  docs suggest, written with no idea it's pointing at a shared
+  scheduler. "Periodically" above means the 10-minute cadence, not a
+  watch loop. The account's `CLAUDE.md` carries this as a hard rule and
+  is authoritative.
 
 ## Filesystems
 
