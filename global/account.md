@@ -51,7 +51,7 @@
   work on Cannon" section). Confirm both paths exist and are writable
   (`quota <PATH>`) before recording them. **On FASSE**, these Cannon
   paths don't apply — see
-  https://docs.rc.fas.harvard.edu/kb/fasse/#Your_lab_directory for
+  https://docs.rc.fas.harvard.edu/kb/fasse/.md#Your_lab_directory for
   FASSE's own lab directory conventions (if FASSE access above is
   `yes`).
 - **Python/environment-manager preference**: record whether this

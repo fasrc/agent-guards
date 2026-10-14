@@ -3,9 +3,9 @@
 This page covers Cannon (Level 2) storage only. If the account also
 has FASSE access (`id -Gn $USER` includes `fasse_users`/`vpn_fasse`)
 and a session is running on a FASSE node, FASSE has its own separate
-storage tiers and policies — see https://docs.rc.fas.harvard.edu/kb/fasse/,
+storage tiers and policies — see https://docs.rc.fas.harvard.edu/kb/fasse/.md,
 and specifically
-https://docs.rc.fas.harvard.edu/kb/fasse/#Your_lab_directory for where
+https://docs.rc.fas.harvard.edu/kb/fasse/.md#Your_lab_directory for where
 a FASSE lab's data actually lives (none of the Cannon paths in the
 tier table below apply there) — and Level 3 data must never move
 between FASSE and Cannon.
@@ -14,7 +14,7 @@ Cannon has multiple storage tiers with very different policies on
 backup, retention, and quota. The wrong choice causes either lost
 work (purged scratch) or group-wide quota lockouts (a full storage
 tier). Source for the tier definitions below:
-https://docs.rc.fas.harvard.edu/kb/data-storage-workflow-rdm/.
+https://docs.rc.fas.harvard.edu/kb/data-storage-workflow-rdm/.md.
 
 ## Storage Modernization Initiative (in progress)
 
@@ -34,7 +34,7 @@ users about migration impact to them.
 Status/schedule: https://www.rc.fas.harvard.edu/data-storage/. FAQ
 (path-format guidance, e.g. use `/n/lab_storage/pi_lab`, grep scripts
 for hardcoded legacy paths like `isilon`):
-https://docs.rc.fas.harvard.edu/kb/storage-modernization-initiative-faqs/.
+https://docs.rc.fas.harvard.edu/kb/storage-modernization-initiative-faqs/.md.
 
 ## Tier summary
 
@@ -90,7 +90,7 @@ throwaway files once a task is done. See the account's `CLAUDE.md`
 `/n/netscratch/<group>/` is the right default for project work, but
 files idle for 90 days get purged. **Do not `touch` files to reset
 their timestamps and dodge the purge** — FASRC's scratch policy
-(https://docs.rc.fas.harvard.edu/kb/policy-scratch/) explicitly
+(https://docs.rc.fas.harvard.edu/kb/policy-scratch/.md) explicitly
 permits setting timestamps *when data first lands* in scratch, but
 says resetting them *afterward* to avoid deletion "is an abuse of the
 filesystem and will result in administrative action."
@@ -109,7 +109,7 @@ Check the destination's quota first (see below).
 ## Quota checking (always before a >GB write)
 
 FASRC's documented tool is the `quota` wrapper
-(https://docs.rc.fas.harvard.edu/kb/checking-quota-and-usage/), which
+(https://docs.rc.fas.harvard.edu/kb/checking-quota-and-usage/.md), which
 covers home, `/n/holylabs`, `/n/netscratch`, and any paid tier a lab
 has purchased — it's the one interface to use for every tier.
 

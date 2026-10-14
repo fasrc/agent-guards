@@ -59,7 +59,7 @@ interactive use, if you want it).
 
 ### FASSE: SSH is unavailable — use HTTPS with a PAT
 
-Per FASRC's docs (https://docs.rc.fas.harvard.edu/kb/git-and-github/),
+Per FASRC's docs (https://docs.rc.fas.harvard.edu/kb/git-and-github/.md),
 **FASSE does not allow the SSH protocol** for git. Use HTTPS with a
 GitHub personal access token instead — for token creation, storage,
 and per-command usage (including the plaintext-in-`.git/config`
@@ -76,7 +76,7 @@ security policy, not just after a suspected compromise — see the
 
 **Proxy configuration for external repositories**:
 
-If GitHub/GitLab/other external repos are unreachable from FASSE, configure the FASSE proxy (https://docs.rc.fas.harvard.edu/kb/proxy-settings/):
+If GitHub/GitLab/other external repos are unreachable from FASSE, configure the FASSE proxy (https://docs.rc.fas.harvard.edu/kb/proxy-settings/.md):
 
 ```bash
 export http_proxy=http://rcproxy.rc.fas.harvard.edu:3128

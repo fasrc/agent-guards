@@ -32,7 +32,7 @@ first-run pass — which also resolves the lab-group placeholder in
   session. If `no`, skip the rest of this bullet. If `yes`, this account
   also reaches FASSE (FAS Secure Environment), a *physically separate*
   Level-3 cluster for sensitive/protected data, distinct from Cannon
-  (Level 2) — https://docs.rc.fas.harvard.edu/kb/fasse/. **Hard rule:
+  (Level 2) — https://docs.rc.fas.harvard.edu/kb/fasse/.md. **Hard rule:
   Level 3 data must never move between FASSE and Cannon, in either
   direction** — they have separate home directories by design. On a
   FASSE node (verify with `hostname`), don't assume Cannon defaults
@@ -66,13 +66,13 @@ because they must hold even in sessions that never reach for it:
   or repeated calls faster than that cadence.
 - **Never guess resource limits.** Set `-t`/`--mem`/`-c`/`--gpus`
   per-partition from the official tables, never reused across partitions
-  — Cannon https://docs.rc.fas.harvard.edu/kb/running-jobs/#Slurm_Partitions
-  · FASSE https://docs.rc.fas.harvard.edu/kb/fasse/#SLURM_and_Partitions
+  — Cannon https://docs.rc.fas.harvard.edu/kb/running-jobs/.md#Slurm_Partitions
+  · FASSE https://docs.rc.fas.harvard.edu/kb/fasse/.md#SLURM_and_Partitions
   (if this account has FASSE access). Read each partition's ceiling
   there, but never paste a ceiling in as an example or starting value —
   size requests to the actual workload.
 - **Never `touch` files on netscratch to dodge the purge** — per FASRC's
-  scratch policy (https://docs.rc.fas.harvard.edu/kb/policy-scratch/),
+  scratch policy (https://docs.rc.fas.harvard.edu/kb/policy-scratch/.md),
   resetting timestamps after the fact to avoid deletion is filesystem
   abuse and can trigger administrative action; migrate to a permanent
   tier instead.
@@ -81,7 +81,7 @@ because they must hold even in sessions that never reach for it:
   read them from `~/.claude/account.md` rather than re-deriving them
   each session.
 
-- **Responsibilities/AUP**: https://docs.rc.fas.harvard.edu/kb/responsibilities/
+- **Responsibilities/AUP**: https://docs.rc.fas.harvard.edu/kb/responsibilities/.md
   — binding on every agent (Claude Code session) operating on these
   clusters, this one included.
 - **AI/ML work** (LLMs, GPU ML frameworks, training/inference tooling,
@@ -95,8 +95,8 @@ because they must hold even in sessions that never reach for it:
 - **Don't set up an environment or install software from memory.** Follow
   FASRC's page for the language actually in use — the `cannoncluster`
   skill lists the per-language pages; the general entry points are
-  https://docs.rc.fas.harvard.edu/kb/installing-software-yourself/ and
-  https://docs.rc.fas.harvard.edu/kb/modules-intro/ for Lmod. Manager
+  https://docs.rc.fas.harvard.edu/kb/installing-software-yourself/.md and
+  https://docs.rc.fas.harvard.edu/kb/modules-intro/.md for Lmod. Manager
   choice (conda/mamba vs. `uv`/venv) is a per-account or per-lab
   preference, not a cluster-wide rule: check `~/.claude/account.md` for a
   standing mandate; absent one, ask rather than picking.

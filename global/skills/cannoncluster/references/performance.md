@@ -95,7 +95,7 @@ wanted. For anything running under Slurm, use `scancel`, not a direct
 ## Recurring/periodic tasks: `scrontab`, not cron
 
 Cannon's documented mechanism for recurring batch jobs is `scrontab`
-(https://docs.rc.fas.harvard.edu/kb/scrontab/), not a traditional
+(https://docs.rc.fas.harvard.edu/kb/scrontab/.md), not a traditional
 login-node crontab. Entries use standard cron time-format syntax, but
 `scrontab` actually submits them through Slurm rather than running them
 directly on a login node — relevant since login-node processes are

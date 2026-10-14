@@ -11,7 +11,7 @@ section first for *why* SSH is not the answer here.
 ## 1. Create a fine-grained PAT with the right scopes
 
 Follow FASRC's own instructions for private-repo HTTPS access:
-https://docs.rc.fas.harvard.edu/kb/git-and-github/#Private_repo_HTTPS
+https://docs.rc.fas.harvard.edu/kb/git-and-github/.md#Private_repo_HTTPS
 
 **Important**: When creating the token at https://github.com/settings/personal-access-tokens/new,
 first set the **Resource owner** to the GitHub organization that owns
