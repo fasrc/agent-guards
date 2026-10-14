@@ -215,6 +215,20 @@ security boundary around a program — `Bash(curl *)` doesn't stop
 `/usr/bin/curl` or `sh -c 'curl …'`. Sandboxing is the real
 enforcement.
 
+**Deploying this file: merge, never overwrite.** `global/settings.json`
+is a deliberately *partial* template — it tracks only the governance
+subset (env vars, the permission allow/ask/deny lists, denied MCP
+servers, `hooks`). A live `~/.claude/settings.json` commonly holds
+other top-level keys Claude Code itself writes via `/config` or plugin
+toggles — e.g. `enabledPlugins`, `effortLevel`, `awaySummaryEnabled` —
+that have no representation in this template at all and aren't meant
+to. A plain `cp` of this file over an existing `~/.claude/settings.json`
+silently deletes those keys; always diff first and merge in only the
+keys that changed (e.g. a new `hooks` entry), never replace the whole
+file. The same caution applies to `per-project/settings.json` when
+deploying it into an existing `<repo>/.claude/settings.json` that may
+already carry project-specific keys this template doesn't know about.
+
 ### `global/settings.local.json` — per-account permission counterpart
 
 Mirrors `global/account.md`'s role for permissions: holds only the
@@ -314,4 +328,7 @@ checked into that project's repo, unlike the personal
 that project's own tooling — currently an illustrative
 `Bash(pytest *)`, meant to be swapped for whatever the project's
 actual test/lint/build invocation is, matching the tooling named in
-that project's own `per-project/CLAUDE.md` "Overview" section.
+that project's own `per-project/CLAUDE.md` "Overview" section. Merge
+into an existing `<repo>/.claude/settings.json` rather than overwriting
+it — see the "merge, never overwrite" note under `global/settings.json`
+above, which applies here too.
