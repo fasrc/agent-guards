@@ -33,13 +33,13 @@ Move to compute via `salloc` or `sbatch` before doing real work.
 
 **FASSE check**: if `id -Gn $USER` includes `fasse_users`, the account
 also has access to FASSE — a physically separate Level-3 cluster for
-sensitive data (see https://docs.rc.fas.harvard.edu/kb/fasse/). If
+sensitive data (see https://docs.rc.fas.harvard.edu/kb/fasse/.md). If
 `hostname` ever indicates a FASSE node, treat it as a different
 environment: don't assume this skill's Cannon defaults (partitions,
 general internet egress) carry over unmodified, and never move data
 between FASSE and Cannon. Open OnDemand access also works differently
 there — see
-https://docs.rc.fas.harvard.edu/kb/fasse/#Open_OnDemand_OOD_Access. If
+https://docs.rc.fas.harvard.edu/kb/fasse/.md#Open_OnDemand_OOD_Access. If
 the account isn't in `fasse_users`, none of this applies — skip it.
 
 ## Choosing how to launch a job
@@ -82,9 +82,9 @@ partition decision tree (common ones: `sapphire`, `shared`, `gpu`,
 That reference is a quick-decision aid, not the source of truth — for
 exact, current time/mem/GPU limits per partition, check the official
 tables (Cannon:
-https://docs.rc.fas.harvard.edu/kb/running-jobs/#Slurm_Partitions;
+https://docs.rc.fas.harvard.edu/kb/running-jobs/.md#Slurm_Partitions;
 FASSE, if applicable to this account:
-https://docs.rc.fas.harvard.edu/kb/fasse/#SLURM_and_Partitions).
+https://docs.rc.fas.harvard.edu/kb/fasse/.md#SLURM_and_Partitions).
 
 ### `sbatch` boilerplate
 
@@ -121,7 +121,7 @@ Ready-to-edit copies live at
 
 Cannon offers several FASRC storage tiers with **different retention
 and quota policies**
-(https://docs.rc.fas.harvard.edu/kb/data-storage-workflow-rdm/), and
+(https://docs.rc.fas.harvard.edu/kb/data-storage-workflow-rdm/.md), and
 the wrong choice causes either lost work or group-wide quota
 lockouts. The decisions:
 
@@ -144,7 +144,7 @@ specifies otherwise. It's fast, has room, and won't get them in trouble.
 To keep something past 90 days, **migrate it** to `/n/holylabs/<lab>/`,
 or the lab's paid Lab/Long-term Storage allocation if it has one — do
 not `touch` files to reset their purge clock. Per FASRC policy
-(https://docs.rc.fas.harvard.edu/kb/policy-scratch/), resetting
+(https://docs.rc.fas.harvard.edu/kb/policy-scratch/.md), resetting
 timestamps to dodge the purge after the fact is filesystem abuse and
 can trigger administrative action.
 
@@ -165,10 +165,10 @@ scripts/check_quota.sh /n/lab_storage/pi_lab # also check group quota on an addi
 ```
 
 Both wrap FASRC's documented `quota` command
-(https://docs.rc.fas.harvard.edu/kb/checking-quota-and-usage/), which
+(https://docs.rc.fas.harvard.edu/kb/checking-quota-and-usage/.md), which
 covers home, `/n/holylabs`, `/n/netscratch`, and any paid tier a lab
 has purchased in one tool
-(https://docs.rc.fas.harvard.edu/kb/data-storage-workflow-rdm/ lists
+(https://docs.rc.fas.harvard.edu/kb/data-storage-workflow-rdm/.md lists
 the tiers themselves).
 
 Quota errors come back as cryptic write failures, not clear errors —
@@ -186,8 +186,8 @@ collaborators/cloud storage, prefer purpose-built tools instead:
 
 | Situation | Use |
 |---|---|
-| Sharing large datasets with external collaborators (no FASRC account needed) | Globus — https://docs.rc.fas.harvard.edu/kb/globus-file-transfer/ |
-| Syncing to/from cloud storage (Google Drive, S3, etc.) | `rclone` — https://docs.rc.fas.harvard.edu/kb/rclone/ |
+| Sharing large datasets with external collaborators (no FASRC account needed) | Globus — https://docs.rc.fas.harvard.edu/kb/globus-file-transfer/.md |
+| Syncing to/from cloud storage (Google Drive, S3, etc.) | `rclone` — https://docs.rc.fas.harvard.edu/kb/rclone/.md |
 | A few files to a host you already `ssh` to | `scp`/`rsync` |
 
 Both Globus and `rclone` transfers still move data off Cannon, so
@@ -282,14 +282,14 @@ authoritative procedure; this section only covers what they don't:
 
 | Language / tool | FASRC page |
 |---|---|
-| general overview | https://docs.rc.fas.harvard.edu/kb/installing-software-yourself/ |
-| Lmod / modules | https://docs.rc.fas.harvard.edu/kb/modules-intro/ |
-| Python | https://docs.rc.fas.harvard.edu/kb/python-package-installation/ |
-| R / RStudio | https://docs.rc.fas.harvard.edu/kb/r-packages/ (parallel: https://docs.rc.fas.harvard.edu/kb/r-parallel/) |
-| Julia | https://docs.rc.fas.harvard.edu/kb/julia/ |
-| MATLAB | https://docs.rc.fas.harvard.edu/kb/matlab/ |
-| Stata | https://docs.rc.fas.harvard.edu/kb/stata-on-cluster/ |
-| containers | https://docs.rc.fas.harvard.edu/kb/containers/ |
+| general overview | https://docs.rc.fas.harvard.edu/kb/installing-software-yourself/.md |
+| Lmod / modules | https://docs.rc.fas.harvard.edu/kb/modules-intro/.md |
+| Python | https://docs.rc.fas.harvard.edu/kb/python-package-installation/.md |
+| R / RStudio | https://docs.rc.fas.harvard.edu/kb/r-packages/.md (parallel: https://docs.rc.fas.harvard.edu/kb/r-parallel/.md) |
+| Julia | https://docs.rc.fas.harvard.edu/kb/julia/.md |
+| MATLAB | https://docs.rc.fas.harvard.edu/kb/matlab/.md |
+| Stata | https://docs.rc.fas.harvard.edu/kb/stata-on-cluster/.md |
+| containers | https://docs.rc.fas.harvard.edu/kb/containers/.md |
 
 Cannon uses Lmod (`module avail`, `module load X`). **Check the
 account's `~/.claude/account.md` and this project's `CLAUDE.md`
@@ -430,9 +430,9 @@ dependencies beyond a normal Cannon shell.
   (`https://vpn.rc.fas.harvard.edu`, Cisco AnyConnect, realm `@fasrc`).
   OOD app docs: `https://docs.rc.fas.harvard.edu/kb/category/ood/`
 - **On FASSE**, OOD access works differently:
-  `https://docs.rc.fas.harvard.edu/kb/fasse/#Open_OnDemand_OOD_Access`
+  `https://docs.rc.fas.harvard.edu/kb/fasse/.md#Open_OnDemand_OOD_Access`
 - User responsibilities / AUP:
-  `https://docs.rc.fas.harvard.edu/kb/responsibilities/`
+  `https://docs.rc.fas.harvard.edu/kb/responsibilities/.md`
 - AI/ML work: `https://docs.rc.fas.harvard.edu/kb/category/ai/`
 
 **Tip**: appending `.md` to any `docs.rc.fas.harvard.edu` KB page URL

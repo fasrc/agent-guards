@@ -49,7 +49,7 @@ have bitten real users on Cannon and are worth checking when something
 - **Quota errors are cryptic.** The kernel returns generic write
   failures, not "quota exceeded". When `cp`/`tar`/`rsync` fails weirdly,
   check quotas first with `quota` (see `scripts/check_quota.sh`;
-  https://docs.rc.fas.harvard.edu/kb/checking-quota-and-usage/).
+  https://docs.rc.fas.harvard.edu/kb/checking-quota-and-usage/.md).
 - **`du -sh` over large or deep directory trees can be slow** on any
   FASRC storage tier — prefer `quota <PATH>` for usage checks over a
   full recursive `du`.
@@ -58,7 +58,7 @@ have bitten real users on Cannon and are worth checking when something
 - **netscratch has a 90-day sliding purge.** Migrate files you want to
   keep to a permanent tier. Do **not** `touch` files to reset the purge
   clock after the fact — FASRC policy
-  (https://docs.rc.fas.harvard.edu/kb/policy-scratch/) treats that as
+  (https://docs.rc.fas.harvard.edu/kb/policy-scratch/.md) treats that as
   filesystem abuse subject to administrative action.
 - **`/scratch` is per-node**, wiped between jobs. Don't expect files
   to persist after `salloc` exits.
@@ -94,13 +94,13 @@ have bitten real users on Cannon and are worth checking when something
   [`performance.md`](performance.md) for thread-count variables. Use
   `parallelly::availableCores()` (from the `parallelly` package), which
   returns the CPUs allocated to the job. See
-  https://docs.rc.fas.harvard.edu/kb/r-parallel/.
+  https://docs.rc.fas.harvard.edu/kb/r-parallel/.md.
 - **RStudio Server on OOD can't see Lmod or Slurm.** It runs in a
   Bioconductor/rocker container, so `module load` and
   `salloc`/`sbatch`/`srun` aren't available from inside it. Fine for
   single-node multi-core work; use RStudio Desktop (or plain `Rscript`
   under `sbatch`) for anything multi-node. See
-  https://docs.rc.fas.harvard.edu/kb/r-packages/.
+  https://docs.rc.fas.harvard.edu/kb/r-packages/.md.
 
 ### Stata
 
@@ -114,7 +114,7 @@ have bitten real users on Cannon and are worth checking when something
   ```
   `/scratch` is per-node and wiped between jobs (see above), which is
   what you want for temp files, and FASRC notes it outperforms a lab
-  share here. See https://docs.rc.fas.harvard.edu/kb/stata-on-cluster/.
+  share here. See https://docs.rc.fas.harvard.edu/kb/stata-on-cluster/.md.
 
 ## Git / GitHub
 
