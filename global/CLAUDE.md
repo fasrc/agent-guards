@@ -76,7 +76,11 @@ because they must hold even in sessions that never reach for it:
   · FASSE https://docs.rc.fas.harvard.edu/kb/fasse/.md#SLURM_and_Partitions
   (if this account has FASSE access). Read each partition's ceiling
   there, but never paste a ceiling in as an example or starting value —
-  size requests to the actual workload.
+  size requests to the actual workload. **The ceiling alone is not
+  sufficient** — a walltime under it can still be silently deferred past
+  a scheduled maintenance reservation, with no error from `sbatch` or
+  `squeue` either way; check `references/partitions.md` in the
+  `cannoncluster` skill before setting `-t`.
 - **Never `touch` files on netscratch to dodge the purge** — per FASRC's
   scratch policy (https://docs.rc.fas.harvard.edu/kb/policy-scratch/.md),
   resetting timestamps after the fact to avoid deletion is filesystem

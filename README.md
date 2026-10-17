@@ -98,7 +98,9 @@ anything account-specific. Defines:
   (`scontrol`, `sinfo`, `lsload`, `squeue`, `showq`) more than once per
   10 minutes; never guess per-partition resource limits — check the
   official Cannon/FASSE partition tables, and never paste a partition
-  ceiling in as an example value; never `touch` netscratch to dodge the
+  ceiling in as an example value; the ceiling alone isn't sufficient
+  either, since a scheduled maintenance reservation can silently defer a
+  job that fits under it; never `touch` netscratch to dodge the
   purge; for any change to a repo with a remote, default to branch →
   commit → push → PR, never commit directly to `main`/`master` unless
   told to skip it. Each is restated here despite the skill pointer

@@ -18,7 +18,8 @@
 #                                         # FASSE docs.rc.fas.harvard.edu/kb/fasse/#SLURM_and_Partitions
 #SBATCH -c 2                              # cores — minimum illustrative value, size to workflow
 #SBATCH --mem=4G                          # MANDATORY (default is 100 MB!) — minimum illustrative value
-#SBATCH -t 1:00:00                        # MANDATORY: D-HH:MM:SS, no default — minimum illustrative value
+#SBATCH -t 1:00:00                        # MANDATORY: D-HH:MM:SS, no default — minimum illustrative value;
+#                                         # check `sinfo -T` for an upcoming maintenance reservation first
 #SBATCH -o logs/slurm-%j.out
 #SBATCH -e logs/slurm-%j.err
 #SBATCH --open-mode=append                # safe under requeue partitions
