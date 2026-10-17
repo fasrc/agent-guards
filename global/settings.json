@@ -14,7 +14,8 @@
       "Bash(module avail *)",
       "WebFetch(domain:docs.rc.fas.harvard.edu)",
       "Bash(git diff *)",
-      "Bash(git status)"
+      "Bash(git status)",
+      "Bash(scontrol show job *)"
     ],
     "ask": [
       "Bash(rm -rf *)",

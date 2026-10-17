@@ -42,6 +42,55 @@ wall-clock than that leaves, plan around the window (split into a
 checkpointed/restartable job, or start after the reservation ends)
 rather than submitting a walltime that will just get parked.
 
+### Already submitted? Check `Reason` and `StartTime`, don't assume
+
+If this wasn't caught before submitting (or the reservation schedule
+changed since), `sbatch` succeeding and the job appearing in `squeue`
+do not rule out a deferral — they look identical to a normal queue
+wait. Confirm with a single check right after submitting:
+
+```bash
+scontrol show job <jobid>
+```
+
+FASRC's own running-jobs doc names exactly these two fields as the
+diagnostic (https://docs.rc.fas.harvard.edu/kb/running-jobs/.md):
+
+- **`Reason=ReqNodeNotAvail`** or **`Reason=Reserved_for_maintenance`**
+  — the scheduler has nodes it would otherwise assign, but they're
+  reserved.
+- **`StartTime=Unknown`**, or a `StartTime` noticeably later than "now
+  plus a normal queue wait" (cross-check against
+  https://www.rc.fas.harvard.edu/maintenance/) — the job is parked, not
+  progressing.
+
+Either alone is suggestive; both together confirm a maintenance-driven
+deferral rather than ordinary contention.
+
+**Fix it by shrinking the job's own `TimeLimit` in place — don't
+cancel and resubmit:**
+
+```bash
+scontrol update jobid=<jobid> TimeLimit=-<N>   # e.g. TimeLimit=-2:00:00 to cut 2 hours
+```
+
+This is a user-level operation: a non-admin account may *decrease* —
+but not increase — the `TimeLimit` of its own pending job (generic
+Slurm behavior per Slurm's own docs,
+https://slurm.schedmd.com/scontrol.html — not an FASRC-specific
+policy). Pick `-<N>` so the new walltime ends before
+`next_reservation_start`, the same arithmetic as sizing `-t` before
+submission above.
+
+Cancelling and resubmitting instead reproduces the same deferral for
+nothing: a fresh `sbatch` re-reads the identical `#SBATCH -t` already
+on disk unless the script itself was edited, so it just burns a retry
+and another scheduler query.
+
+This is a one-time check immediately after submission, not a recheck
+loop — see the Slurm-controller rate-limit rule in the account's
+`CLAUDE.md` and `SKILL.md`'s "Monitor a submitted job" section.
+
 ## Public partitions you can almost always use
 
 | Partition         | Hardware                       | Time | Mem/node | Use when |

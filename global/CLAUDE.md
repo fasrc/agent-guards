@@ -81,6 +81,11 @@ because they must hold even in sessions that never reach for it:
   a scheduled maintenance reservation, with no error from `sbatch` or
   `squeue` either way; check `references/partitions.md` in the
   `cannoncluster` skill before setting `-t`.
+- **A job ID is not a running job.** `sbatch` returning and `squeue`
+  showing the job queued don't mean it's progressing — check once
+  (`scontrol show job <id>`'s `Reason`/`StartTime`; see
+  `references/partitions.md` in the `cannoncluster` skill for what the
+  values mean and how to fix a deferral in place).
 - **Never `touch` files on netscratch to dodge the purge** — per FASRC's
   scratch policy (https://docs.rc.fas.harvard.edu/kb/policy-scratch/.md),
   resetting timestamps after the fact to avoid deletion is filesystem

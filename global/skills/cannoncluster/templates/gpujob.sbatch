@@ -16,7 +16,8 @@
 #SBATCH --mem=4G                          # MANDATORY (default is 100 MB!) — minimum illustrative value
 #SBATCH --gpus=1
 #SBATCH -t 1:00:00                        # MANDATORY: D-HH:MM:SS, no default — minimum illustrative value;
-#                                         # check `sinfo -T` for an upcoming maintenance reservation first
+#                                         # check `sinfo -T` for an upcoming maintenance reservation first,
+#                                         # and `scontrol show job <jobid>`'s Reason/StartTime after submitting
 #SBATCH -o logs/slurm-%j.out
 #SBATCH -e logs/slurm-%j.err
 #SBATCH --open-mode=append                # safe under requeue partitions
@@ -55,4 +56,6 @@ python myscript.py "$@"
 #   to backgrounding under salloc (`nohup`/`setsid`/`&`) to dodge an SSH
 #   disconnect; that orphans the process outside SLURM's job accounting.
 #   Monitor with `squeue -u $USER`, `tail -f logs/slurm-%j.out`, or
-#   `sacct -j <jobid>` after it finishes.
+#   `sacct -j <jobid>` after it finishes — and check `scontrol show
+#   job <jobid>`'s Reason/StartTime once right after submitting: a job
+#   ID in squeue isn't proof it's running (see references/partitions.md).
