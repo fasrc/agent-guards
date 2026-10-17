@@ -92,7 +92,11 @@ anything account-specific. Defines:
   assume/request elevated access. FASSE hard rule: Level-3 data must
   never move Cannon ↔ FASSE (checked via the imported `account.md`'s
   FASSE-access field, not re-derived every session).
-- **Hard rules**: never run real work on a login node; anything
+- **Hard rules**: never run real work on a login node; a hostname
+  matching neither the login nor compute test (a lab's own
+  private/dedicated node) isn't automatically compute — check
+  `account.md` or ask the user rather than assuming either branch;
+  anything
   unattended or needing to survive a disconnect goes through `sbatch`,
   never backgrounded under `salloc`; never query the Slurm Controller
   (`scontrol`, `sinfo`, `lsload`, `squeue`, `showq`) more than once per
