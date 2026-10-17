@@ -19,6 +19,18 @@ have bitten real users on Cannon and are worth checking when something
   `sbatch` succeeding and `squeue` showing the job queued don't rule out
   a scheduled maintenance reservation deferring it past the window. See
   `references/partitions.md`.
+- **A job ID isn't proof the job is progressing.** `sbatch` succeeding
+  and `squeue` showing it queued look identical whether it's a normal
+  wait or a maintenance-driven deferral. Named failure mode: reporting
+  success off the job ID/`squeue` row alone instead of a single
+  `scontrol show job <id>` check of `Reason`/`StartTime`
+  (`Reason=ReqNodeNotAvail`/`Reserved_for_maintenance` +
+  `StartTime=Unknown`/far-future = deferred). If walltime-driven,
+  shrink `TimeLimit` in place (`scontrol update jobid=<id>
+  TimeLimit=-<N>` — a non-admin can decrease but not increase their own
+  pending job's `TimeLimit`); don't `scancel` and resubmit, which just
+  re-reads the same stale script and reproduces the deferral. See
+  `references/partitions.md`.
 - **`#SBATCH` lines must precede all code.** Once any non-`#SBATCH`
   shell line appears, SLURM stops parsing directives — quietly.
 - **`sbatch` snapshots env at submit time** but reads scripts at run

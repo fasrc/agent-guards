@@ -100,7 +100,9 @@ anything account-specific. Defines:
   official Cannon/FASSE partition tables, and never paste a partition
   ceiling in as an example value; the ceiling alone isn't sufficient
   either, since a scheduled maintenance reservation can silently defer a
-  job that fits under it; never `touch` netscratch to dodge the
+  job that fits under it; a job ID and a `squeue` row aren't proof a
+  job is progressing — check `Reason`/`StartTime` once after
+  submitting; never `touch` netscratch to dodge the
   purge; for any change to a repo with a remote, default to branch →
   commit → push → PR, never commit directly to `main`/`master` unless
   told to skip it. Each is restated here despite the skill pointer

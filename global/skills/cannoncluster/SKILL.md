@@ -217,17 +217,40 @@ Monitor a submitted job from any fresh shell:
 
 ```bash
 squeue -u $USER                                        # job state
+scontrol show job <jobid>                              # read Reason + StartTime —
+                                                        # a job ID isn't a running job
 tail -f logs/slurm-<jobid>.out                         # live output
 sacct -j <jobid> --format=JobID,State,Elapsed,MaxRSS   # after it finishes
 ```
 
-Check these **once per shell**, not in a loop. In particular, never
-wrap the `squeue` check above in a `while`/`until <check>; do sleep N;
-done` loop — that's the generic "wait on a condition" pattern Claude
-Code's own tool docs suggest, and it hammers the shared scheduler.
-Slurm queries are rate-limited to once per 10 minutes (see
-`references/gotchas.md`); check once, then stop and tell the user when
-to check back, or ask before checking again.
+A job ID in `squeue` only means the request was accepted — not that
+it's progressing normally. `scontrol show job <jobid>`'s `Reason` and
+`StartTime` fields are what actually confirm that (named explicitly in
+FASRC's own running-jobs doc:
+https://docs.rc.fas.harvard.edu/kb/running-jobs/.md).
+`Reason=ReqNodeNotAvail` or `Reason=Reserved_for_maintenance` combined
+with `StartTime=Unknown` or a `StartTime` days out means the job has
+been deferred past a maintenance reservation (see
+`references/partitions.md`), not that it's waiting out a normal queue.
+If that's the cause and it's walltime-driven, fix it in place:
+`scontrol update jobid=<jobid> TimeLimit=-<N>` shrinks the pending
+job's walltime without touching anything else. A non-admin user can
+decrease — but not increase — their own pending job's `TimeLimit`
+(generic Slurm behavior, not an FASRC policy:
+https://slurm.schedmd.com/scontrol.html). **Don't cancel and resubmit
+instead** — a fresh `sbatch` just re-reads the identical `#SBATCH -t`
+in the script and reproduces the same deferral, burning a retry for
+nothing.
+
+Check these **once per shell**, not in a loop — including the
+`scontrol show job` check above, which is a single post-submission
+read, not a recheck loop. In particular, never wrap the `squeue` check
+above in a `while`/`until <check>; do sleep N; done` loop — that's the
+generic "wait on a condition" pattern Claude Code's own tool docs
+suggest, and it hammers the shared scheduler. Slurm queries are
+rate-limited to once per 10 minutes (see `references/gotchas.md`);
+check once, then stop and tell the user when to check back, or ask
+before checking again.
 
 ## Common gotchas
 
