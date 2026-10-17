@@ -17,6 +17,31 @@ FASSE (https://docs.rc.fas.harvard.edu/kb/fasse/.md#SLURM_and_Partitions
 differ from Cannon's; don't assume this Cannon-only table applies
 there.
 
+## The ceiling isn't the only constraint — maintenance reservations
+
+A walltime that fits under a partition's ceiling can still get silently
+deferred. FASRC runs scheduled maintenance monthly (first Monday,
+9am–1pm, bumped a week if that's a holiday; schedule and ~2-week notice
+at https://www.rc.fas.harvard.edu/maintenance/). Slurm reserves the
+affected nodes for that window. A job whose requested walltime would
+run past the reservation's start isn't rejected and doesn't error —
+`sbatch` succeeds and `squeue` shows it queued exactly like any other
+pending job — it's simply not started until after the reservation ends,
+which can mean sitting for hours or days with no visible sign why.
+
+Before setting `-t`, check for an upcoming reservation:
+
+```bash
+sinfo -T                        # lists active/upcoming reservations
+scontrol show reservation       # full detail: start/end time, nodes
+```
+
+Size `-t` to whichever is smaller: the partition ceiling, or
+`next_reservation_start - now`. If the workload genuinely needs more
+wall-clock than that leaves, plan around the window (split into a
+checkpointed/restartable job, or start after the reservation ends)
+rather than submitting a walltime that will just get parked.
+
 ## Public partitions you can almost always use
 
 | Partition         | Hardware                       | Time | Mem/node | Use when |

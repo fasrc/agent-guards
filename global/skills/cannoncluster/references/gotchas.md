@@ -15,6 +15,10 @@ have bitten real users on Cannon and are worth checking when something
 - **Default partition is `serial_requeue`.** Jobs there can be
   preempted and requeued. Use `--open-mode=append` and write
   idempotent code, or pick a non-requeue partition.
+- **A walltime under the ceiling can still silently hit maintenance.**
+  `sbatch` succeeding and `squeue` showing the job queued don't rule out
+  a scheduled maintenance reservation deferring it past the window. See
+  `references/partitions.md`.
 - **`#SBATCH` lines must precede all code.** Once any non-`#SBATCH`
   shell line appears, SLURM stops parsing directives — quietly.
 - **`sbatch` snapshots env at submit time** but reads scripts at run

@@ -84,7 +84,9 @@ exact, current time/mem/GPU limits per partition, check the official
 tables (Cannon:
 https://docs.rc.fas.harvard.edu/kb/running-jobs/.md#Slurm_Partitions;
 FASSE, if applicable to this account:
-https://docs.rc.fas.harvard.edu/kb/fasse/.md#SLURM_and_Partitions).
+https://docs.rc.fas.harvard.edu/kb/fasse/.md#SLURM_and_Partitions) — and
+check `sinfo -T` for an upcoming maintenance reservation, since the
+ceiling alone isn't sufficient (see `references/partitions.md`).
 
 ### `sbatch` boilerplate
 
@@ -433,6 +435,7 @@ dependencies beyond a normal Cannon shell.
 
 - Authoritative source: `https://docs.rc.fas.harvard.edu/`
 - Status / outages: `https://status.rc.fas.harvard.edu`
+- Maintenance schedule: `https://www.rc.fas.harvard.edu/maintenance/`
 - Account portal: `https://portal.rc.fas.harvard.edu`
 - OOD: `https://rcood.rc.fas.harvard.edu` — needs the FASRC VPN
   (`https://vpn.rc.fas.harvard.edu`, Cisco AnyConnect, realm `@fasrc`).
