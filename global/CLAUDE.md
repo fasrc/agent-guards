@@ -70,8 +70,11 @@ because they must hold even in sessions that never reach for it:
   `while`/`until <check>; do sleep N; done` loop wrapped around any of
   these. That is the exact generic shape Claude Code's own Bash tool
   guidance offers for "wait on a condition," written with no idea the
-  condition here is a shared scheduler — so don't reach for it here. If
-  you need to wait for a job, check once, then stop and tell the user
+  condition here is a shared scheduler — so don't reach for it here.
+  `sacct` is exempt (accounting DB, not the live controller); see the
+  `cannoncluster` skill's "Long jobs must go through `sbatch`" section
+  for native wait mechanisms to try before any manual check. If you
+  still need to check manually, do it once, then stop and tell the user
   when to check back (or ask before checking again) instead of looping.
 - **Never guess resource limits.** Set `-t`/`--mem`/`-c`/`--gpus`
   per-partition from the official tables, never reused across partitions

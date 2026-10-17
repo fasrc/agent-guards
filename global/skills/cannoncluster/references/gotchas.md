@@ -73,7 +73,11 @@ have bitten real users on Cannon and are worth checking when something
   docs suggest, written with no idea it's pointing at a shared
   scheduler. "Periodically" above means the 10-minute cadence, not a
   watch loop. The account's `CLAUDE.md` carries this as a hard rule and
-  is authoritative.
+  is authoritative. `sacct` reads `slurmdbd` (the accounting database),
+  not `slurmctld` (the live controller), so it isn't covered by this
+  cadence. `sbatch --wait`, `--dependency`, and `--mail-type=END` answer
+  "is it done" without querying anything at all — prefer them over any
+  manual check.
 
 ## Filesystems
 
