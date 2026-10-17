@@ -31,6 +31,16 @@ on a **login node** — fine for editing, git, `module avail`, small
 Python imports, but never for sustained CPU work or anything multi-core.
 Move to compute via `salloc` or `sbatch` before doing real work.
 
+**If `hostname` matches neither `*login*` nor a compute-node pattern,
+and `$SLURM_JOB_ID` is unset, treat this as undefined, not compute.**
+This is the signature of a lab's own private/dedicated login or
+analysis node (e.g. `holybioinf`), which the shared-cluster test was
+never designed to catch. Check `~/.claude/account.md`'s "Private/
+dedicated nodes" section for a resolved posture; if the host isn't
+listed there, ask the user directly before doing anything beyond
+read-only inspection — don't assume login-node leniency or
+compute-node freedom just because neither test fired.
+
 **FASSE check**: if `id -Gn $USER` includes `fasse_users`, the account
 also has access to FASSE — a physically separate Level-3 cluster for
 sensitive data (see https://docs.rc.fas.harvard.edu/kb/fasse/.md). If

@@ -26,7 +26,10 @@ first-run pass — which also resolves the lab-group placeholder in
 - **Cluster**: FAS RC Cannon. Login nodes `bosloginXX`/`holyloginXX`,
   compute nodes `holy8aNNNNN` (naming varies by partition/hardware).
   Tell them apart with `hostname` (`*login*` = login node) or whether
-  `$SLURM_JOB_ID` is set.
+  `$SLURM_JOB_ID` is set. **A hostname matching neither (e.g. a lab's
+  own private login/analysis node like `holybioinf`) is not
+  automatically compute** — see the `cannoncluster` skill's "Where am
+  I?" section before assuming either branch.
 - **FASSE**: read the "FASSE access" field in the imported
   `~/.claude/account.md` rather than re-running `id -Gn $USER` every
   session. If `no`, skip the rest of this bullet. If `yes`, this account

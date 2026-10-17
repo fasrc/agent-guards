@@ -58,3 +58,13 @@
   account or lab defaults to conda/mamba or `uv`/venv, if there's a
   standing preference (leave blank to have Claude ask each time) — see
   the `cannoncluster` skill for the tradeoffs.
+
+## Private/dedicated nodes
+> Resolve only when this account actually works from a lab-owned login
+> or analysis host that isn't a shared Cannon `*login*` node or a Slurm
+> compute node (confirm the posture with the user directly — don't
+> infer one from the hostname). Add one bullet per host once resolved;
+> leave this section as-is otherwise.
+- *(none resolved yet — e.g. `holybioinf.rc.fas.harvard.edu` — apply
+  login-node rules: no sustained/multi-core work, no bulk rsync/tar,
+  use `scrontab` not crontab; confirmed with user on <date>.)*

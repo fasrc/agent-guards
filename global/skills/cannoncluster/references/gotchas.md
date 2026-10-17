@@ -54,6 +54,13 @@ have bitten real users on Cannon and are worth checking when something
   `SKILL.md`'s "Long jobs must go through `sbatch`" section.
 - **`scancel` is your friend** — orphaned jobs accumulate; check
   `squeue -u $USER` periodically.
+- **The login/compute hostname test has an undefined third case.** A
+  lab's own private/dedicated login or analysis node (e.g.
+  `holybioinf`) matches neither `*login*` nor a compute-node pattern,
+  and has no `$SLURM_JOB_ID`. Named failure mode: treating "neither
+  test fired" as "must be compute, no restrictions apply" instead of
+  recognizing it as inconclusive. Check `account.md` for a resolved
+  posture for that host, or ask the user — don't guess.
 - **Don't hammer the Slurm controller.** `squeue`/`sinfo`/`scontrol`/
   `lsload`/`showq` at most once per 10 minutes — no polling loops, no
   repeated calls faster than that cadence. Named failure mode: a
