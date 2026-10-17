@@ -100,7 +100,8 @@ anything account-specific. Defines:
   unattended or needing to survive a disconnect goes through `sbatch`,
   never backgrounded under `salloc`; never query the Slurm Controller
   (`scontrol`, `sinfo`, `lsload`, `squeue`, `showq`) more than once per
-  10 minutes; never guess per-partition resource limits — check the
+  10 minutes, `sacct` excepted (it reads the accounting DB, not the
+  controller); never guess per-partition resource limits — check the
   official Cannon/FASSE partition tables, and never paste a partition
   ceiling in as an example value; the ceiling alone isn't sufficient
   either, since a scheduled maintenance reservation can silently defer a

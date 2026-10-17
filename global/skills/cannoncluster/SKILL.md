@@ -223,6 +223,14 @@ instead. It's fully detached from any shell from the start, survives
 SSH disconnect by design, and gets proper SLURM job accounting. Start
 from the templates in `templates/`.
 
+Before monitoring anything manually, check whether Slurm can just tell
+you: `sbatch --wait ...` blocks until the job exits (only worth it for
+jobs short enough to block the session on — for anything longer,
+don't), `--dependency=afterok:<jobid>` chains a follow-up job with no
+polling at all, and `--mail-type=END` (already in the boilerplate
+above) emails on completion. Reach for manual `squeue`/`scontrol`
+checks only when none of these fit.
+
 Monitor a submitted job from any fresh shell:
 
 ```bash
@@ -230,7 +238,9 @@ squeue -u $USER                                        # job state
 scontrol show job <jobid>                              # read Reason + StartTime —
                                                         # a job ID isn't a running job
 tail -f logs/slurm-<jobid>.out                         # live output
-sacct -j <jobid> --format=JobID,State,Elapsed,MaxRSS   # after it finishes
+sacct -j <jobid> --format=JobID,State,Elapsed,MaxRSS   # after it finishes —
+                                                        # accounting DB, not rate-limited
+                                                        # like squeue/scontrol above
 ```
 
 A job ID in `squeue` only means the request was accepted — not that
