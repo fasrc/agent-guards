@@ -25,6 +25,24 @@ CPU utilization and 80%+ memory utilization; size the real request from what
 you measure, then scale up carefully rather than jumping straight to a
 partition's max.
 
+**A killed job's memory usage is censored, not measured.** If the job
+you're sizing from was terminated by the OOM killer (check
+`sacct -j <jobid> --format=JobID,State,ExitCode,MaxRSS` for
+`State=OUT_OF_MEMORY` or a `SIGKILL`/137 exit code, or `jobstats`'s own
+report of the kill), its reported `MaxRSS`/memory utilization is the
+`--mem` ceiling it hit before being killed — not what it actually
+needed. `MaxRSS=31649M` against `--mem=32000M` means "ran out of room
+at 31.6 GB," not "needed 31.6 GB." Treating that number as a
+measurement and nudging `--mem` up by a plausible-looking margin (32 GB
+→ 40 GB) routinely just moves the wall one rung higher and reproduces
+the same failure, burning another full queue wait to learn nothing
+new. When a job was killed, don't fine-tune from its reported number:
+jump `--mem` well past your best guess at the real requirement (e.g.
+double it, or move to the next large step the workload could plausibly
+need) to get a successful run with headroom, *then* use that
+successful run's `jobstats`/`MaxRSS` output — which now reflects actual
+peak usage, not a ceiling — to size the final request down.
+
 This is what determines the *right* value for a given workflow — the
 "minimum illustrative value" comments already in `SKILL.md`'s `sbatch`
 boilerplate and the `templates/*.sbatch` files are a safe starting point,

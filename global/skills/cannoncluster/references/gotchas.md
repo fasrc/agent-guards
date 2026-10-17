@@ -10,6 +10,10 @@ have bitten real users on Cannon and are worth checking when something
   a confusing error. Always `--time=H:MM:SS` or `D-HH:MM:SS`.
 - **Default memory is 100 MB.** Always set `--mem` (or `--mem-per-cpu`
   for MPI). The OOM killer ignoring your numpy arrays is the symptom.
+  If a job already has `--mem` set and still gets OOM-killed, its
+  reported `MaxRSS` is capped at that ceiling, not a measurement of
+  what it needed — see `references/performance.md`'s "Resource sizing"
+  section before picking a new value.
 - **`-J` matters.** Set a meaningful job name (`-J relxill_grid`) so
   `squeue -u $USER` is readable.
 - **Default partition is `serial_requeue`.** Jobs there can be
