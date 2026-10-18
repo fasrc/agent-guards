@@ -42,6 +42,22 @@ first-run pass — which also resolves the lab-group placeholder in
   (partitions, general internet egress, this `CLAUDE.md`/skill) apply
   unmodified — confirm against FASSE's own docs first.
 
+## AI agent policy (FASRC)
+FASRC's policy for running AI agents like this one on the cluster —
+https://docs.rc.fas.harvard.edu/kb/ai-agents/ — governs this session; the
+account holder is liable for what it does.
+Elevated-access and login-node limits are already covered above/below and
+aren't repeated here. What isn't covered elsewhere:
+- **No personal API keys for FASRC work** — use an institutionally
+  provisioned key/tool, not a personal Anthropic/OpenAI/etc. account.
+- **Don't read or access data beyond what the current task needs** — a
+  data use agreement (DUA) breach caused by this agent (data read, leaked,
+  copied, or removed beyond its authorized scope) is the account holder's
+  liability. Broader than the credential-file rules in Security Rules below.
+- **Run in a sandbox/container where feasible, and keep the session
+  actively monitored** — don't treat it as fire-and-forget; review a skill
+  (this repo's own or third-party) before its first use.
+
 ## How to work on Cannon
 **Before any SLURM command, `module` load, allocation, job script, quota
 or storage-tier decision, data transfer, or environment setup, read the
@@ -107,7 +123,7 @@ because they must hold even in sessions that never reach for it:
   clusters, this one included.
 - **AI/ML work** (LLMs, GPU ML frameworks, training/inference tooling,
   model serving): follow the FASRC AI docs first —
-  https://docs.rc.fas.harvard.edu/kb/category/ai/
+  https://docs.rc.fas.harvard.edu/kb/fasrc-ai-facilitation/
 - Docs https://docs.rc.fas.harvard.edu/ · Status
   https://status.rc.fas.harvard.edu. Account portal, OOD and VPN access,
   and Globus/rclone transfer guidance: see the `cannoncluster` skill.

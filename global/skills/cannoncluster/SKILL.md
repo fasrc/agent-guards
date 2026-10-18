@@ -487,7 +487,7 @@ dependencies beyond a normal Cannon shell.
   `https://docs.rc.fas.harvard.edu/kb/fasse/.md#Open_OnDemand_OOD_Access`
 - User responsibilities / AUP:
   `https://docs.rc.fas.harvard.edu/kb/responsibilities/.md`
-- AI/ML work: `https://docs.rc.fas.harvard.edu/kb/category/ai/`
+- AI/ML work: `https://docs.rc.fas.harvard.edu/kb/fasrc-ai-facilitation/`
 
 **Tip**: appending `.md` to any `docs.rc.fas.harvard.edu` KB page URL
 (e.g. `https://docs.rc.fas.harvard.edu/kb/fasse/.md`) returns the raw

@@ -23,7 +23,7 @@ This project follows the global `~/.claude/CLAUDE.md` — the source of truth fo
 - **Outputs / derived data for this project**: where this project's build artifacts, logs, and generated data should live — typically under a project-specific subdirectory of the global default (`/n/holylabs/<lab_group>/<project>/` or `/n/netscratch/<lab_group>/<project>/`), not `$HOME`.
 - **Partition and resource limits for this project's jobs**: default partition to use for this project's SLURM jobs, and any project-specific resource needs (GPU type, memory-heavy steps, array jobs). Set `-t`/`--mem`/etc. per the official Cannon/FASSE partition tables referenced in the global `CLAUDE.md`, not by guessing.
 - **Quotas**: check with `quota <PATH>` before large writes.
-- **AI/ML workflows**: follow the FASRC AI docs — https://docs.rc.fas.harvard.edu/kb/category/ai/ — if this project involves any.
+- **AI/ML workflows**: follow the FASRC AI docs — https://docs.rc.fas.harvard.edu/kb/fasrc-ai-facilitation/ — if this project involves any.
 
 ## Environment
 
