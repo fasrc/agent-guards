@@ -122,7 +122,7 @@ anything account-specific. Defines:
   security policy is binding, not general knowledge — check the relevant
   `docs.rc.fas.harvard.edu/kb/policy-*` page rather than stating one from
   memory or inferring it from a skill file. Plus the AUP obligation
-  (`kb/responsibilities/`) and the FASRC AI docs (`kb/category/ai/`).
+  (`kb/responsibilities/`) and the FASRC AI docs (`kb/fasrc-ai-facilitation/`).
 - **Security Rules**: no reading `.env`/`secrets/`/credential files
   unless asked; no `env`/`printenv`/`set`; no access to
   `~/.ssh`/`~/.aws`/`~/.kube`/`~/.gnupg` unless asked; never use a
