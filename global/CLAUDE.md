@@ -1,15 +1,11 @@
 # FAS RC Cannon/FASSE — Standard Claude Code Guidance for Unprivileged Accounts
 
-> Fixed universal standard: identical for every unprivileged FAS RC
-> account on Cannon and FASSE, with no placeholders and nothing to
-> resolve on first run. Resolved *account* facts (identity, groups,
-> FASSE status, default partition, storage-tier paths, env-manager
-> preference) belong in the imported `~/.claude/account.md`, not here.
-> Anything genuinely *project*-specific — a different default partition
-> or storage tier for one project's jobs — belongs in that project's own
-> `CLAUDE.md`, which must follow and never contradict this file. Add
-> neither kind of exception here; edit this file only for guidance
-> that's true of *any* unprivileged account.
+> Fixed universal standard, identical for every unprivileged FAS RC
+> account, with no placeholders and nothing to resolve on first run.
+> Account-specific facts (identity, FASSE status, partition, storage
+> paths, env-manager) live in the imported `~/.claude/account.md`, not
+> here; project-specific exceptions live in that project's own
+> `CLAUDE.md`. Edit this file only for guidance true of *any* account.
 
 This account's resolved identity, FASSE status, and defaults are
 imported automatically below: @~/.claude/account.md (template lives at
@@ -61,12 +57,9 @@ aren't repeated here. What isn't covered elsewhere:
 ## How to work on Cannon
 **Before any SLURM command, `module` load, allocation, job script, quota
 or storage-tier decision, data transfer, or environment setup, read the
-`cannoncluster` skill** (`~/.claude/skills/cannoncluster/SKILL.md`) — the
-maintained reference for partitions, filesystems, gotchas, and git/GitHub
-mechanics. Treat that as a standing instruction, not a suggestion to act
-on only when the skill happens to be surfaced. Don't duplicate it here;
-update the skill instead. The hard rules below are restated anyway,
-because they must hold even in sessions that never reach for it:
+`cannoncluster` skill** — a standing instruction, not only for sessions
+where it surfaces on its own. The hard rules below are restated anyway
+since they must hold without it:
 - **Never run real (multi-minute/multi-core) work on a login node** —
   move to compute first.
 - **Anything that must run unattended or survive an SSH disconnect goes
@@ -81,28 +74,19 @@ because they must hold even in sessions that never reach for it:
   with no remote/collaborators). Mechanics: the skill's
   `references/git-on-cannon.md`.
 - **Never query the Slurm controller** (`scontrol`, `sinfo`, `lsload`,
-  `squeue`, `showq`, …) more than once per 10 minutes — no polling loops
-  or repeated calls faster than that cadence. **Named failure mode:** a
-  `while`/`until <check>; do sleep N; done` loop wrapped around any of
-  these. That is the exact generic shape Claude Code's own Bash tool
-  guidance offers for "wait on a condition," written with no idea the
-  condition here is a shared scheduler — so don't reach for it here.
-  `sacct` is exempt (accounting DB, not the live controller); see the
-  `cannoncluster` skill's "Long jobs must go through `sbatch`" section
-  for native wait mechanisms to try before any manual check. If you
-  still need to check manually, do it once, then stop and tell the user
-  when to check back (or ask before checking again) instead of looping.
+  `squeue`, `showq`, …) more than once per 10 minutes — no polling loops,
+  including the generic `while`/`sleep` "wait on a condition" pattern.
+  `sacct` (accounting DB) is exempt. See the `cannoncluster` skill's
+  "Long jobs must go through `sbatch`" section for native wait mechanisms
+  and what to do instead of looping.
 - **Never guess resource limits.** Set `-t`/`--mem`/`-c`/`--gpus`
-  per-partition from the official tables, never reused across partitions
-  — Cannon https://docs.rc.fas.harvard.edu/kb/running-jobs/.md#Slurm_Partitions
-  · FASSE https://docs.rc.fas.harvard.edu/kb/fasse/.md#SLURM_and_Partitions
-  (if this account has FASSE access). Read each partition's ceiling
-  there, but never paste a ceiling in as an example or starting value —
-  size requests to the actual workload. **The ceiling alone is not
-  sufficient** — a walltime under it can still be silently deferred past
-  a scheduled maintenance reservation, with no error from `sbatch` or
-  `squeue` either way; check `references/partitions.md` in the
-  `cannoncluster` skill before setting `-t`.
+  per-partition from the official tables (Cannon
+  https://docs.rc.fas.harvard.edu/kb/running-jobs/.md#Slurm_Partitions ·
+  FASSE https://docs.rc.fas.harvard.edu/kb/fasse/.md#SLURM_and_Partitions),
+  never reused across partitions or pasted in as a starting value — size
+  to the actual workload. The ceiling alone isn't sufficient (maintenance
+  reservations can silently defer a job); see `references/partitions.md`
+  in the `cannoncluster` skill before setting `-t`.
 - **A job ID is not a running job.** `sbatch` returning and `squeue`
   showing the job queued don't mean it's progressing — check once
   (`scontrol show job <id>`'s `Reason`/`StartTime`; see
@@ -167,16 +151,13 @@ failure mode this guards against.)
   from a dedicated secrets file and passed inline per the
   cluster/project's own git-setup docs).
 - **Treat a denial's intent as binding, and never route around it.** The
-  `permissions.deny` list in `~/.claude/settings.json` enforces the rules
-  above, but only for the invocations it can see: a `Read` deny covers
-  the file tools and `cat`/`head`/`tail`/`sed`, and does *not* cover
-  `grep -r`, a redirect, or any script or subprocess that opens the file
-  itself. So the list is porous by construction and these rules — not the
-  config — are what actually hold. If a read is denied, do not reach for
-  another route: not a different shell command, not a script that opens
-  the file, not asking me to paste the contents. Report the denial and
-  stop. Do not read, modify, or reason about how to weaken the settings
-  file, and never suggest relaunching with permission-skipping flags.
+  `permissions.deny` list in `~/.claude/settings.json` only covers the
+  invocations it can see (e.g. a `Read` deny misses `grep -r` or a
+  subprocess opening the file directly) — these rules, not the config,
+  are what actually hold. If a read is denied, don't reach for another
+  route (different command, script, or asking me to paste it) — report
+  the denial and stop. Never modify the settings file or suggest
+  permission-skipping flags.
 
 ## Approval Gates — Always Ask First
 - `rm -rf`, `chmod`, `chown`, `sudo`
@@ -187,14 +168,11 @@ failure mode this guards against.)
 - `git push` to `main`/`master`; `git push --force` / `--force-with-lease`
 
 ## Workspace Hygiene
-FASRC storage is shared and quota-capped, not a personal disk — see
-`references/filesystems.md` in the `cannoncluster` skill. Clutter left
-behind here has a cost a personal machine doesn't: it eats into a
-quota the whole lab shares (home is a fixed 100 GiB per account, the
-lab directory a shared 4 TiB group quota), sits in group-visible
-directories labmates see, and — at volume — degrades shared filesystem
-performance for everyone (see `references/gotchas.md`'s metadata-server
-notes).
+FASRC storage is shared and quota-capped, not a personal disk — clutter
+eats into a lab-wide quota, sits in group-visible directories, and at
+volume degrades shared filesystem performance. See
+`references/filesystems.md` and `references/gotchas.md` in the
+`cannoncluster` skill for quota numbers and detail.
 - Don't leave stray files behind from your own actions — scratch
   scripts, one-off test files, editor/IDE config (`.vscode/`,
   `.idea/`), shell rc files, or job logs written to the wrong place.
