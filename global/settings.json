@@ -33,12 +33,11 @@
       "Bash(cargo install *)", "Bash(gem install *)",
       "Bash(brew install *)",
       "Bash(git push *main*)", "Bash(git push *master*)",
-      "Bash(git push --force*)", "Bash(git push -f*)"
+      "Bash(git push --force*)", "Bash(git push -f*)",
+      "Bash(curl *)", "Bash(wget *)"
     ],
     "deny": [
       "Bash(sudo *)", "Bash(sudo)",
-      "Bash(curl *|*)",
-      "Bash(wget *|*)",
       "Bash(env)", "Bash(env *)",
       "Bash(printenv)", "Bash(printenv *)",
       "Bash(set)", "Bash(set *)",

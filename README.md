@@ -191,7 +191,10 @@ every unprivileged account, no placeholders:
   --version`/`module avail *`; `WebFetch(docs.rc.fas.harvard.edu)`;
   `git diff *`/`git status`.
 - **Asks** (mirrors `global/CLAUDE.md`'s "Approval Gates — Always Ask
-  First", one entry per bullet): `rm -rf *`, `chmod *`/`chown *`;
+  First", one entry per bullet): `rm -rf *`, `chmod *`/`chown *`; any
+  `curl *`/`wget *` invocation — covers every call, not just piped
+  ones, because Claude Code splits a command on `|` before matching it
+  against any rule, so a pattern can't isolate the piped form alone;
   `ssh *`/`scp *`/`rsync *`/`rclone *`/`globus *`;
   `kubectl`/`terraform`/`cdk` apply/destroy; user-level package
   installs (`npm`/`pip`/`pip3`/`conda`/`mamba`/`uv`/`cargo`/`gem`/
@@ -207,10 +210,10 @@ every unprivileged account, no placeholders:
   (`.irods`, `.globus*`, `.ncbi`, `*.ngc`), database credentials
   (`.pgpass`, `.my.cnf`), shell history, and anything named
   `*credentials*`/`*secret*`/`*_token`; `cat ~/.ssh/*`;
-  `env`/`printenv`/`set`; `curl/wget | shell`; and `sudo` plus the
-  root-only package managers (`dnf`/`yum`/`rpm`) — those need
-  privileges an unprivileged account will never have, so prompting for
-  them would ask a question with no useful answer.
+  `env`/`printenv`/`set`; and `sudo` plus the root-only package
+  managers (`dnf`/`yum`/`rpm`) — those need privileges an unprivileged
+  account will never have, so prompting for them would ask a question
+  with no useful answer.
 
 **Path-rule anchoring matters, and getting it wrong is silent.** `Read`
 and `Edit` patterns use gitignore syntax with four different anchorings:
