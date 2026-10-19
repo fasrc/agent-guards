@@ -161,7 +161,9 @@ failure mode this guards against.)
 
 ## Approval Gates — Always Ask First
 - `rm -rf`, `chmod`, `chown`, `sudo`
-- `curl | bash`, `wget | sh`, or any pipe-to-shell pattern
+- Any `curl`/`wget` invocation, piped to a shell or not — a static
+  permission rule can't isolate just the piped form, since Claude Code
+  splits a command on `|` before matching it against any rule
 - `ssh`, `scp`, `rsync` to remote hosts; Globus or `rclone` transfers off Cannon
 - `kubectl apply/delete`, `terraform apply/destroy`, `cdk deploy/destroy`
 - Any package install — show me what's being installed first
