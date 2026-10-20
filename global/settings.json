@@ -42,7 +42,7 @@
       "Bash(sudo *)", "Bash(sudo)",
       "Bash(env)", "Bash(env *)",
       "Bash(printenv)", "Bash(printenv *)",
-      "Bash(set)", "Bash(set *)",
+      "Bash(set)",
       "Bash(cat ~/.ssh/*)",
       "Bash(dnf install *)", "Bash(yum install *)",
       "Bash(rpm -i*)", "Bash(rpm -U*)",
