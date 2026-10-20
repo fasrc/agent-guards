@@ -41,16 +41,29 @@
 
 ## Defaults
 - **Default partition**: run `spart` to see partitions this account can
-  use; ask the lab/PI which is the intended default for routine jobs if
-  it's not obvious. Record the chosen default (plus `test` for debug,
-  `gpu`/`gpu_h200` for GPU) here.
+  use, including whether a privileged/lab-owned partition is among
+  them. If one exists, ask the lab/PI whether it's the intended default
+  for routine jobs — a privileged partition generally means less queue
+  contention and newer hardware, but some labs reserve it for priority
+  work instead, so don't assume the preference. Record the chosen
+  default (plus `test` for debug, `gpu`/`gpu_h200` for GPU) here, noting
+  explicitly whether it's a privileged partition and whether this
+  account prefers it for routine jobs; if no privileged partition
+  exists, say so rather than leaving this blank.
 - **Storage defaults**: using the primary lab group above, record this
   account's default paths — typically `/n/holylabs/<lab_group>/` for
   permanent outputs worth keeping, and `/n/netscratch/<lab_group>/` for
   disposable scratch (90-day purge — see `~/.claude/CLAUDE.md`'s "How to
   work on Cannon" section). Confirm both paths exist and are writable
-  (`quota <PATH>`) before recording them. **On FASSE**, these Cannon
-  paths don't apply — see
+  (`quota <PATH>`) before recording them. Also ask the lab/PI whether a
+  paid storage tier has been purchased (Compute Storage, Lab Storage,
+  Long-term Storage, Tape, or FASSE — see the `cannoncluster` skill's
+  `references/filesystems.md` tier table for what each is for); if so,
+  record its name and path here too, confirmed via `quota -g <group>
+  <path>`. If not purchased, say so rather than leaving this blank — the
+  skill's fallback (ask the PI, default to netscratch) only applies when
+  this is genuinely unresolved. **On FASSE**, these Cannon paths don't
+  apply — see
   https://docs.rc.fas.harvard.edu/kb/fasse/.md#Your_lab_directory for
   FASSE's own lab directory conventions (if FASSE access above is
   `yes`).
