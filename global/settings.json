@@ -18,6 +18,8 @@
     ],
     "ask": [
       "Bash(rm -rf *)",
+      "Bash(rm -fr *)", "Bash(rm -r -f *)", "Bash(rm -f -r *)",
+      "Bash(rm --recursive *)", "Bash(rm --force *)",
       "Bash(chmod *)", "Bash(chown *)",
       "Bash(ssh *)", "Bash(scp *)",
       "Bash(rsync *)",
@@ -79,10 +81,29 @@
             "if": "Bash(git commit *)",
             "command": "$HOME/.claude/hooks/git-commit-on-main.sh",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "if": "Bash(git push *)",
+            "command": "$HOME/.claude/hooks/git-push-main-check.sh",
+            "timeout": 10
           }
         ]
       }
     ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "filesystem": {
+      "denyRead": [
+        "~/.ssh", "~/.aws", "~/.kube", "~/.gnupg",
+        "~/.config/gcloud", "~/.azure", "~/.docker/config.json",
+        "~/.git-credentials", "~/.netrc", "~/.pgpass", "~/.my.cnf",
+        "~/.pypirc", "~/.npmrc", "~/.Renviron",
+        "~/.irods", "~/.globus*", "~/.ncbi",
+        "~/.bash_history", "~/.python_history"
+      ]
+    }
   },
   "allowedMcpServers": [],
   "deniedMcpServers": [
