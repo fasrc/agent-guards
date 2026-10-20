@@ -83,12 +83,15 @@ partition's real per-node limits.
 
 Check this project's `CLAUDE.md` first — if it sets a default partition
 for this project's jobs (see its "Follows global guidance" section),
-that takes precedence. Otherwise, if the user has a privileged
-partition available (visible in `spart`), prefer it — less queue
-contention, often newer hardware. Otherwise see
-[`references/partitions.md`](references/partitions.md) for the public
-partition decision tree (common ones: `sapphire`, `shared`, `gpu`,
-`gpu_h200`, `gpu_test`, `test`, `serial_requeue`, `gpu_requeue`).
+that takes precedence. Otherwise, check this account's
+`~/.claude/account.md` "Default partition" field — it records whether a
+privileged/lab-owned partition exists and whether this account prefers
+it for routine jobs (not a universal preference — some labs reserve
+theirs for priority work instead, so don't assume it without checking).
+Otherwise see [`references/partitions.md`](references/partitions.md)
+for the public partition decision tree (common ones: `sapphire`,
+`shared`, `gpu`, `gpu_h200`, `gpu_test`, `test`, `serial_requeue`,
+`gpu_requeue`).
 That reference is a quick-decision aid, not the source of truth — for
 exact, current time/mem/GPU limits per partition, check the official
 tables (Cannon:
@@ -161,7 +164,11 @@ timestamps to dodge the purge after the fact is filesystem abuse and
 can trigger administrative action.
 
 **Check the account's `~/.claude/account.md` and this project's
-`CLAUDE.md` first** — either may override this default. See
+`CLAUDE.md` first** — `account.md`'s "Storage defaults" field records
+this lab's default output path and whether it has a paid storage tier
+(not a universal fact — resolved per account/lab); a project's own
+`CLAUDE.md` "Outputs / derived data" section is the more specific
+override when both exist. See
 [`references/filesystems.md`](references/filesystems.md#how-to-choose)
 for the exact precedence and examples.
 

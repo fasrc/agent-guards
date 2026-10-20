@@ -163,9 +163,14 @@ must be resolved once (not re-derived every session):
 - **FASSE access**: yes/no, derived once from `id -Gn $USER` — read by
   `global/CLAUDE.md`'s FASSE hard-rule check instead of re-running the
   group lookup every session.
-- **Defaults**: default SLURM partition (plus debug/GPU variants);
-  storage-tier paths (`/n/holylabs/<lab>/`, `/n/netscratch/<lab>/`);
-  environment-manager preference (conda/mamba vs. `uv`/venv), if any.
+- **Defaults**: default SLURM partition (plus debug/GPU variants),
+  including whether a privileged/lab-owned partition exists and is
+  preferred; storage-tier paths (`/n/holylabs/<lab>/`,
+  `/n/netscratch/<lab>/`) plus any purchased paid tier; environment-manager
+  preference (conda/mamba vs. `uv`/venv), if any. The privileged-partition
+  and paid-tier facts are account/lab-specific judgment calls, not
+  universal defaults, which is why they're resolved here rather than
+  asserted in the `cannoncluster` skill.
 
 This file is also the sole home of the `<your_lab>` substitution: the
 same pass replaces the resolved primary lab group into any literal
