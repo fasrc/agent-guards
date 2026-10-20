@@ -102,25 +102,18 @@ since they must hold without it:
   read them from `~/.claude/account.md` rather than re-deriving them
   each session.
 
-- **Responsibilities/AUP**: https://docs.rc.fas.harvard.edu/kb/responsibilities/.md
-  — binding on every agent (Claude Code session) operating on these
-  clusters, this one included.
-- **AI/ML work** (LLMs, GPU ML frameworks, training/inference tooling,
-  model serving): follow the FASRC AI docs first —
-  https://docs.rc.fas.harvard.edu/kb/fasrc-ai-facilitation/
-- Docs https://docs.rc.fas.harvard.edu/ · Status
-  https://status.rc.fas.harvard.edu. Account portal, OOD and VPN access,
-  and Globus/rclone transfer guidance: see the `cannoncluster` skill.
+- **Responsibilities/AUP** binds every agent (Claude Code session)
+  operating on these clusters — that link, plus the FASRC AI/ML guidance
+  and the docs/status/account-portal/OOD/VPN/Globus/rclone pointers, live
+  in the `cannoncluster` skill's own links section, not duplicated here.
 
 ## Environments and shell hygiene
 - **Don't set up an environment or install software from memory.** Follow
   FASRC's page for the language actually in use — the `cannoncluster`
-  skill lists the per-language pages; the general entry points are
-  https://docs.rc.fas.harvard.edu/kb/installing-software-yourself/.md and
-  https://docs.rc.fas.harvard.edu/kb/modules-intro/.md for Lmod. Manager
-  choice (conda/mamba vs. `uv`/venv) is a per-account or per-lab
-  preference, not a cluster-wide rule: check `~/.claude/account.md` for a
-  standing mandate; absent one, ask rather than picking.
+  skill lists the per-language pages plus the general and Lmod entry
+  points. Manager choice (conda/mamba vs. `uv`/venv) is a per-account or
+  per-lab preference, not a cluster-wide rule: check `~/.claude/account.md`
+  for a standing mandate; absent one, ask rather than picking.
 - **Keep `conda init`/`source activate` out of `~/.bashrc` and
   `~/.bash_profile`.** Activating an environment in a login file reorders
   `PATH` for every shell, including every batch job, so `sbatch` scripts
