@@ -229,8 +229,11 @@ entries.
 Rules are evaluated `deny` → `ask` → `allow`, first match wins. Note
 that a Bash rule matches the command text Claude writes, so it is not a
 security boundary around a program — `Bash(curl *)` doesn't stop
-`/usr/bin/curl` or `sh -c 'curl …'`. Sandboxing is the real
-enforcement.
+`/usr/bin/curl` or `sh -c 'curl …'`, and `Bash(rm -rf *)`/`Bash(git push
+*main*)` have the same limit (see `global/settings.json`'s `ask` list
+and `sandbox` key, and `global/hooks/git-push-main-check.sh` for the
+one case — a push with no literal "main" in it — that needs runtime
+git state instead of a glob). Sandboxing is the real enforcement.
 
 **Deploying this file: merge, never overwrite.** `global/settings.json`
 is a deliberately *partial* template — it tracks only the governance
