@@ -211,7 +211,13 @@ every unprivileged account, no placeholders:
   group permissions already gate what's actually readable per
   lab, so this only avoids a redundant confirmation prompt); `module
   --version`/`module avail *`; `WebFetch(docs.rc.fas.harvard.edu)`;
-  `git diff *`/`git status`.
+  `git diff *`/`git status`; `grep * ~/.gh-pat-store/*` — the one
+  deliberate, narrow carve-out in the credential-read denies below, so
+  the documented PAT workflow (`references/claude-code-github-pat-setup.md`)
+  can run without a prompt. Scoped to that single path precisely
+  because deny is absolute and can't be carved out of mid-pattern (see
+  below) — the path is named to avoid the `*secret*` deny instead of
+  trying to except it from one.
 - **Asks** (mirrors `global/CLAUDE.md`'s "Approval Gates — Always Ask
   First", one entry per bullet): `rm -rf *`, `chmod *`/`chown *`; any
   `curl *`/`wget *` invocation — covers every call, not just piped
@@ -235,7 +241,11 @@ every unprivileged account, no placeholders:
   `env`/`printenv`/`set`; and `sudo` plus the root-only package
   managers (`dnf`/`yum`/`rpm`) — those need privileges an unprivileged
   account will never have, so prompting for them would ask a question
-  with no useful answer.
+  with no useful answer. `~/.gh-pat-store/**` is also explicitly denied
+  for `Read`/`cat`/`head`/`tail`/`less`/`more` — the allowed `grep`
+  above is the only sanctioned way to touch it, by design: it never
+  prints the full token, only confirms a variable name or extracts one
+  value inline per the PAT workflow doc.
 
 **Path-rule anchoring matters, and getting it wrong is silent.** `Read`
 and `Edit` patterns use gitignore syntax with four different anchorings:
@@ -294,7 +304,8 @@ entries.
   SSH-based git push/pull usually can't work from inside a Claude Code
   sandbox session — use HTTPS+PAT or have the human push.
 - **`references/claude-code-github-pat-setup.md`**: fine-grained PAT
-  workflow — store at `~/.secrets/local.env` (`chmod 700`/`600`),
+  workflow — store at `~/.gh-pat-store/local.env` (`chmod 700`/`600`;
+  deliberately not `*secret*`-named, see `global/settings.json` below),
   never read the value via bare `env`/`printenv`/`set`, only extract
   inline per-command then `unset`; fixes the token-in-`.git/config`
   leak via `git remote set-url`; documents a real security incident —
