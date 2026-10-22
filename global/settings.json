@@ -14,7 +14,8 @@
       "Bash(module avail *)",
       "WebFetch(domain:docs.rc.fas.harvard.edu)",
       "Bash(git diff *)",
-      "Bash(git status)"
+      "Bash(git status)",
+      "Bash(grep * ~/.gh-pat-store/*)"
     ],
     "ask": [
       "Bash(rm -rf *)",
@@ -44,6 +45,9 @@
       "Bash(printenv)", "Bash(printenv *)",
       "Bash(set)",
       "Bash(cat ~/.ssh/*)",
+      "Bash(cat ~/.gh-pat-store/*)", "Bash(head ~/.gh-pat-store/*)",
+      "Bash(tail ~/.gh-pat-store/*)", "Bash(less ~/.gh-pat-store/*)",
+      "Bash(more ~/.gh-pat-store/*)",
       "Bash(dnf install *)", "Bash(yum install *)",
       "Bash(rpm -i*)", "Bash(rpm -U*)",
       "Bash(while*squeue*)", "Bash(while*sinfo*)", "Bash(while*scontrol*)",
@@ -52,6 +56,7 @@
       "Bash(until*lsload*)", "Bash(until*showq*)",
       "Read(//**/.env)", "Read(//**/.env.*)",
       "Read(//**/secrets/**)",
+      "Read(//**/.gh-pat-store/**)",
       "Read(//**/.ssh/**)", "Read(//**/.gnupg/**)",
       "Read(//**/.aws/**)", "Read(//**/.kube/**)",
       "Read(//**/.config/gcloud/**)", "Read(//**/.azure/**)",

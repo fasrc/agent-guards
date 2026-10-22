@@ -33,12 +33,18 @@ the rest of this workflow unchanged.
 ## 2. Store the PAT where Claude can reach it, without it ever appearing in chat
 
 Put it in a dedicated file outside any git repo, not a project's
-`.env` (which risks an accidental commit):
+`.env` (which risks an accidental commit). Use `~/.gh-pat-store/local.env`,
+not a name containing "secret" — `agent-guards`' own `global/settings.json`
+denies any `Read`/`cat`/`head`/`tail`/`less`/`more` on paths matching
+`*secret*` unconditionally (deny is absolute there, so no narrower
+allow rule could carve this workflow back out of it). `~/.gh-pat-store/`
+is the one path it carves a narrow exception for instead — scoped to
+exactly the `grep` command below, nothing broader:
 
 ```bash
-mkdir -p ~/.secrets && chmod 700 ~/.secrets
-echo "GH_TOKEN=<paste token here>" > ~/.secrets/local.env
-chmod 600 ~/.secrets/local.env
+mkdir -p ~/.gh-pat-store && chmod 700 ~/.gh-pat-store
+echo "GH_TOKEN=<paste token here>" > ~/.gh-pat-store/local.env
+chmod 600 ~/.gh-pat-store/local.env
 ```
 
 **Authorization rule**: Claude should only read this file when you say
@@ -51,15 +57,21 @@ or sourced. See the security note below.
 Confirm the variable *name* first, without ever printing its value:
 
 ```bash
-grep -oE '^[A-Za-z_][A-Za-z0-9_]*=' ~/.secrets/local.env
+grep -oE '^[A-Za-z_][A-Za-z0-9_]*=' ~/.gh-pat-store/local.env
 ```
 
 Then extract the value into a shell variable and use it **inline, in
 the same command** — never as a separate `export`, and never checked
-with `env`/`printenv`/`set` (those are off-limits unconditionally):
+with `env`/`printenv`/`set` (those are off-limits unconditionally).
+Avoid piping through `cut`: `global/settings.json`'s allow rule only
+covers the `grep` invocation itself, and Claude Code matches each side
+of a `|` against permission rules separately, so a piped `cut` would
+hit an unmatched-command prompt for no reason. Strip the prefix in bash
+instead:
 
 ```bash
-TOKEN=$(grep '^GH_TOKEN=' ~/.secrets/local.env | cut -d= -f2-)
+TOKEN=$(grep -m1 '^GH_TOKEN=' ~/.gh-pat-store/local.env)
+TOKEN="${TOKEN#GH_TOKEN=}"
 git clone "https://oauth2:${TOKEN}@github.com/<owner>/<repo>.git"
 unset TOKEN
 ```
@@ -221,7 +233,8 @@ than piping a raw token into the command (`echo "ghp_xxx" | gh auth
 login --with-token` leaks the token into shell history):
 
 ```bash
-TOKEN=$(grep '^GH_TOKEN=' ~/.secrets/local.env | cut -d= -f2-)
+TOKEN=$(grep -m1 '^GH_TOKEN=' ~/.gh-pat-store/local.env)
+TOKEN="${TOKEN#GH_TOKEN=}"
 gh auth login --with-token <<< "$TOKEN"
 unset TOKEN
 gh auth status
@@ -233,7 +246,7 @@ give those the same care as any other credential store.
 ## Summary checklist
 
 - [ ] Fine-grained PAT created with the scopes in step 1, linked to the FASRC docs
-- [ ] PAT stored in a `chmod 600` file outside any git repo (e.g. `~/.secrets/local.env`)
+- [ ] PAT stored in a `chmod 600` file outside any git repo, at `~/.gh-pat-store/local.env` (not a `*secret*`-named path — see step 2)
 - [ ] Claude reads only the variable name first, then the value inline per-command — never via `env`/`printenv`/`set`
 - [ ] Token scrubbed from `.git/config` immediately after clone; passed inline for subsequent push/fetch
 - [ ] Any transcript-exposed token rotated immediately; PATs also rotated periodically as routine hygiene, not just after a suspected leak

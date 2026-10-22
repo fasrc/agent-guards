@@ -165,8 +165,8 @@ have bitten real users on Cannon and are worth checking when something
   (or from inside a Claude Code session), don't read a raw token from
   an unprotected dotfile like `~/.gh-token` — see
   `references/claude-code-github-pat-setup.md` for the supported
-  pattern (`~/.secrets/local.env`, `chmod 700`/`600`, value extracted
-  inline per-command, never a bare `export`/`env`/`printenv`/`set`).
+  pattern (`~/.gh-pat-store/local.env`, `chmod 700`/`600`, value
+  extracted inline per-command, never a bare `export`/`env`/`printenv`/`set`).
 - **FASSE doesn't allow SSH to GitHub at all** — use HTTPS with a PAT
   there instead, and set the FASSE proxy if external repos aren't
   reachable. See `references/git-on-cannon.md`. Don't set that proxy
