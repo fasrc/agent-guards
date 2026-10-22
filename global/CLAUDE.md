@@ -8,13 +8,12 @@
 > `CLAUDE.md`. Edit this file only for guidance true of *any* account.
 
 This account's resolved identity, FASSE status, and defaults are
-imported automatically below: @~/.claude/account.md (template lives at
-`global/account.md` in this repo — copy it to `~/.claude/account.md` and
-fill it in once per account; re-run the discovery commands there if your
-groups or lab change, not this file). If that file is missing the import
-silently resolves to nothing: create it from the template and run its
-first-run pass — which also resolves the lab-group placeholder in
-`~/.claude/settings.local.json` — before relying on any account fact.
+imported automatically below: @~/.claude/account.md (template at
+`global/account.md`). If it's missing, has an unresolved "run `...`"
+placeholder, or a fact may have changed (new lab, group, or partition),
+**invoke the `account-setup` skill first** — it also resolves the
+lab-group placeholder in `~/.claude/settings.local.json`. Never resolve
+account facts into this file itself.
 
 ## Account posture
 - **Hard rule**: this is always an *unprivileged* account. Never assume

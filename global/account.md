@@ -5,23 +5,14 @@
 > sessions read concrete values instead of re-running discovery commands
 > every time. It's imported automatically into every session via the
 > `@~/.claude/account.md` line near the top of `~/.claude/CLAUDE.md`. The
-> first time Claude Code runs against this file in a fresh environment,
-> it should run the discovery commands below, fill their results
-> directly into the relevant bullets, and remove the "run `...`"
-> instructions. It should also substitute the resolved primary lab group
-> (below) for any literal `<your_lab>` placeholder found in
-> `~/.claude/settings.local.json` (template at `global/settings.local.json`
-> in this repo) — substitute only that placeholder text; never add,
-> remove, or otherwise change other permission entries in that file as
-> part of this pass. The `<your_lab>` substitution isn't strictly a
-> first-run step either: any later session that still finds the literal
-> placeholder in `~/.claude/settings.local.json` should do the
-> substitution then. It's a find-and-replace on an already-established
-> fact, not a chance to grant new permissions. Re-run the relevant
-> command and update a bullet
-> whenever that fact actually changes (new lab, new group, new default
-> partition — re-run the `settings.local.json` substitution too if the
-> lab group changes) — don't let it go stale. Never copy resolved values from this file
+> bullets below are the source of truth for *what* to record, including
+> any account/lab-specific judgment call written into them (e.g.
+> whether to prefer a privileged partition, which paid storage tier a
+> lab has) — the *how* (discovery commands, the `<your_lab>`
+> substitution mechanic in `~/.claude/settings.local.json`, and when to
+> re-run a stale fact) lives in the `account-setup` skill; invoke it
+> whenever this file is missing or any bullet below still reads as a
+> "run `...`" placeholder. Never copy resolved values from this file
 > back into `agent-guards`' `global/CLAUDE.md` template — that file must
 > stay identical for every unprivileged user.
 
