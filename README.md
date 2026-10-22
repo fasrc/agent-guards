@@ -37,6 +37,10 @@ guidance files, the `settings.json` permission files, and the skill:
    re-derived every session: identity, FASSE status, default partition,
    storage-tier paths, and environment-manager preference — imported
    automatically by the universal layer rather than hardcoded into it.
+   The `account-setup` skill (`global/skills/account-setup/`) drives
+   the discovery pass that resolves and re-resolves these facts;
+   `account.md`'s own bullets stay the source of truth for what to
+   record and any account/lab-specific judgment call.
 3. **Project** — `per-project/CLAUDE.md` (deployed as `<repo>/CLAUDE.md`)
    and `per-project/settings.json`. Per-project overrides only: job
    partition/resources, output storage location, environment manager,
@@ -61,8 +65,8 @@ project it's working in.
     account-specific.
   - `global/account.md` — template for `~/.claude/account.md`, the
     per-account counterpart: identity, FASSE status, default partition,
-    and storage-tier facts, resolved once via a first-run discovery
-    pass.
+    and storage-tier facts, resolved via the `account-setup` skill's
+    discovery pass.
   - `global/settings.json` — baseline Claude Code settings, plus the
     universal permission allow/ask/deny lists (fixed, no placeholders).
   - `global/settings.local.json` — the per-account permission
@@ -73,6 +77,9 @@ project it's working in.
     setup), with `references/` (deeper per-topic docs), `scripts/`
     (standalone bash helpers), and `templates/` (ready-to-edit
     `sbatch` scripts).
+  - `global/skills/account-setup/` — drives the discovery pass that
+    resolves/re-resolves `~/.claude/account.md` and the `<your_lab>`
+    placeholder in `~/.claude/settings.local.json`.
 - `per-project/` — templates for a single project's own repo:
   - `per-project/CLAUDE.md` — a template for that project's root
     `CLAUDE.md` on Cannon.
@@ -157,7 +164,10 @@ anything account-specific. Defines:
 
 Template for `~/.claude/account.md`, imported automatically by
 `global/CLAUDE.md`. Holds exactly the facts that vary per account and
-must be resolved once (not re-derived every session):
+must be resolved once (not re-derived every session) — resolution
+itself is driven by the `account-setup` skill (see below); this file
+stays the source of truth for *what* to record and any account/lab-
+specific judgment call written into a bullet:
 - **Identity**: `whoami`/`id -u`/`groups` output — username, uid, primary
   lab group, secondary groups.
 - **FASSE access**: yes/no, derived once from `id -Gn $USER` — read by
@@ -172,13 +182,20 @@ must be resolved once (not re-derived every session):
   universal defaults, which is why they're resolved here rather than
   asserted in the `cannoncluster` skill.
 
-This file is also the sole home of the `<your_lab>` substitution: the
-same pass replaces the resolved primary lab group into any literal
-`<your_lab>` placeholder in `~/.claude/settings.local.json` — a pure text
-substitution, never a chance to add/remove other permission entries (see
-`global/settings.local.json` below). It isn't strictly first-run only:
-any later session that still finds the literal placeholder should resolve
-it then.
+The `<your_lab>` substitution in `~/.claude/settings.local.json` is part
+of the same discovery pass — a pure text substitution of the resolved
+primary lab group, never a chance to add/remove other permission entries
+(see `global/settings.local.json` below and `global/skills/account-setup/`
+next).
+
+### `global/skills/account-setup/` — the account.md discovery pass
+
+Drives the *how* of resolving `global/account.md`: the discovery
+commands (`whoami`, `groups`, `spart`, `quota`, …), writing results back
+into the matching bullet, the `<your_lab>` substitution mechanic, and
+when to re-run a single bullet instead of the whole file (new lab, new
+group, new default partition). Invoked whenever `account.md` is missing
+or still has an unresolved placeholder — not first-run only.
 
 ### `global/settings.json` — baseline harness config + universal permission list
 
@@ -259,8 +276,7 @@ already carry project-specific keys this template doesn't know about.
 Mirrors `global/account.md`'s role for permissions: holds only the
 entries that genuinely vary per account. Currently a single allow entry,
 `Read(//n/netscratch/<your_lab>/**)` — `<your_lab>` is resolved by the
-same discovery pass that fills in `account.md` (per
-`global/account.md`'s blockquote): a pure text substitution of the
+`account-setup` skill's discovery pass: a pure text substitution of the
 primary lab group, never a chance to add or remove other permission
 entries.
 
