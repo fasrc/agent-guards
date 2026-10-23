@@ -469,6 +469,17 @@ Patterns that work well on the cluster:
   `CLAUDE.md` "Working in this repository" section first — it's the
   documented place for project-specific git conventions.
 
+## Verifying a guardrail deployment
+
+Before trusting this skill's or `global/CLAUDE.md`'s guardrails on a new
+or changed account — new account setup, a `global/*` template change, or
+after a `settings.json` merge — run the deterministic checks in
+[`references/testing.md`](references/testing.md): settings-merge
+idempotency, false-positive friction on routine git/module commands, the
+two git hooks' edge cases, and known drift/override regressions. It's
+scoped to what's actually verifiable (config structure and hook scripts),
+not the prose guidance itself.
+
 ## Bundled scripts
 
 Available under `scripts/`:
