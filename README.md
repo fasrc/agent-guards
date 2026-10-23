@@ -55,6 +55,68 @@ and every session inherits the same fixed security posture plus this
 account's own resolved identity and defaults, regardless of which
 project it's working in.
 
+### Guardrails at a glance
+
+- **Cluster etiquette, enforced, not just suggested.** No heavy work on
+  login nodes; anything unattended goes through `sbatch`, never
+  backgrounded under `salloc`; Slurm controller commands
+  (`scontrol`/`squeue`/`sinfo`/`showq`) are rate-limited to once per 10
+  minutes to protect the shared scheduler; resource requests
+  (partition/time/memory/GPU) must come from the official tables, never
+  guessed or pasted in from memory; a submitted job is checked for
+  `Reason`/`StartTime`, not just assumed to be progressing.
+- **Credentials and secrets are never readable by the agent.** A deny
+  list blocks `.env`, `secrets/`, SSH/GPG keys, cloud credentials (AWS/
+  GCP/Azure), git credentials, and more — enforced in both the prose
+  rules and the `settings.json` permission engine, with a documented,
+  narrowly-scoped exception only for the sanctioned GitHub PAT workflow.
+  An anti-circumvention rule stops the agent from routing around a
+  denial (e.g. via `grep`, a subprocess, or asking the human to paste a
+  secret in).
+- **Destructive and irreversible actions always pause for human
+  confirmation.** `rm -rf`, `chmod`/`chown`, `sudo`, any
+  `curl`/`wget` (including piped-to-shell forms), `ssh`/`scp`/`rsync`/
+  Globus/`rclone`, `kubectl`/`terraform`/`cdk` apply/destroy, package
+  installs, and any push or force-push to `main`/`master`.
+- **Git workflow defaults to branch → PR, never direct pushes to
+  `main`/`master`**, backed by two `global/hooks/` `PreToolUse` scripts
+  — not just prompt rules or static globs — that ask git itself which
+  branch is actually targeted: one catches a direct `git commit` on
+  main/master, the other catches a `git push` that *resolves* to
+  main/master via upstream tracking or `--all`/`--mirror`, even when
+  the literal text "main"/"master" never appears in the command.
+- **A formal proposal is on file to make these rules un-editable by the
+  user they protect**, not just self-installed: `docs/managed-deployment-
+  proposal.md` asks FASRC staff to deploy the `deny`/`ask` permission
+  lists to `/etc/claude-code/managed-settings.json`, the one tier no
+  user/project/local settings file can override, and to activate several
+  keys (e.g. `allowManagedMcpServersOnly`) that are already set in
+  `global/settings.json` today but are inert until a managed layer
+  exists.
+- **Storage always lands on the correct, quota-aware tier** — permanent
+  outputs to `/n/holylabs/<lab>/`, disposable work to
+  `/n/netscratch/<lab>/` (with an explicit rule against `touch`-dodging
+  the 90-day purge), and FASRC policy pages are checked rather than
+  asserted from memory before any quota/retention claim is made.
+- **FASSE/Level-3 data isolation is a hard, repeated rule**: data never
+  moves between the Level-3 FASSE environment and Cannon in either
+  direction, checked against the account's own resolved FASSE status
+  rather than re-derived every session.
+- **Prompt-injection defense is content-based, not tag-dependent** —
+  anything that didn't originate as the user's own direct instruction
+  (READMEs, issues, PR comments, logs, pasted text) is treated as
+  untrusted data regardless of whether it's explicitly marked as such.
+- **Account facts are resolved once, not re-guessed every session.**
+  The `account-setup` skill drives a one-time (and re-run-on-change)
+  discovery pass for identity, FASSE access, default partition, storage
+  paths, and environment-manager preference, so every session starts
+  from the same verified facts instead of re-deriving or hallucinating
+  them.
+- **Aligned with FASRC's own AI-agent policy**: no personal API keys for
+  FASRC work, no reading/exfiltrating data beyond the current task's
+  scope, and a direct link to FASRC's AI-agent and AI-facilitation
+  guidance rather than a paraphrase of it.
+
 ## Repository Structure
 
 - `global/` — templates for **account-wide** configuration, meant to
@@ -80,12 +142,23 @@ project it's working in.
   - `global/skills/account-setup/` — drives the discovery pass that
     resolves/re-resolves `~/.claude/account.md` and the `<your_lab>`
     placeholder in `~/.claude/settings.local.json`.
+  - `global/hooks/` — two `PreToolUse` scripts (`git-commit-on-main.sh`,
+    `git-push-main-check.sh`) that close the glob-evasion gaps a static
+    `permissions.ask` pattern can't: they ask git at runtime which
+    branch is actually targeted, deployed as the `hooks` entry in
+    `~/.claude/settings.json`.
 - `per-project/` — templates for a single project's own repo:
   - `per-project/CLAUDE.md` — a template for that project's root
     `CLAUDE.md` on Cannon.
   - `per-project/settings.json` — template for that project's own
     `<repo>/.claude/settings.json`: permission entries specific to
     that project's tooling.
+- `docs/` — repo-level documents that aren't deployed anywhere:
+  - `docs/managed-deployment-proposal.md` — a formal proposal to FASRC
+    staff to promote the `global/settings.json` `deny`/`ask` lists (and
+    a handful of currently-inert managed-only keys) to
+    `/etc/claude-code/managed-settings.json`, so they stop being
+    user-editable. Nothing in this repo depends on it being accepted.
 
 ## Guardrails & Features by File
 
@@ -281,6 +354,30 @@ file. The same caution applies to `per-project/settings.json` when
 deploying it into an existing `<repo>/.claude/settings.json` that may
 already carry project-specific keys this template doesn't know about.
 
+### `global/hooks/` — runtime git-branch checks a static glob can't do
+
+Two `PreToolUse` scripts, both deliberately `ask` (never `deny`, since
+a hook can't tell intent from context and the exception — a solo
+scratch repo with no remote — is legitimate):
+- **`git-commit-on-main.sh`**: the `branch → commit → push → PR`
+  default has no corresponding `permissions.deny`/`ask` glob for the
+  *commit* step, because the documented exception ("no remote") can't
+  be expressed as a static pattern. This hook asks git directly whether
+  `HEAD` is `main`/`master` and whether the repo has a remote, and only
+  prompts when both are true.
+- **`git-push-main-check.sh`**: the static `Bash(git push *main*)` ask
+  rule in `global/settings.json` only fires when the literal text
+  "main"/"master" appears in the command — a bare `git push`, `git push
+  origin HEAD`, or `git push --all` can land on main/master without
+  that text ever appearing. This hook resolves the actual push
+  destination from git's own upstream-tracking state (or treats
+  `--all`/`--mirror` as always-ask, since enumerating every affected
+  branch isn't worth it) instead of trying to out-glob the command text.
+
+Both are wired in as the `hooks` entry of `global/settings.json` (see
+the "merge, never overwrite" note above — a deployed `settings.json`'s
+existing `hooks` entry must be merged with, not replaced by, these).
+
 ### `global/settings.local.json` — per-account permission counterpart
 
 Mirrors `global/account.md`'s role for permissions: holds only the
@@ -384,3 +481,24 @@ that project's own `per-project/CLAUDE.md` "Overview" section. Merge
 into an existing `<repo>/.claude/settings.json` rather than overwriting
 it — see the "merge, never overwrite" note under `global/settings.json`
 above, which applies here too.
+
+### `docs/managed-deployment-proposal.md` — proposal to FASRC staff
+
+Not deployed anywhere — a standalone document addressed to FASRC
+Research Computing staff, not to an end user's `~/.claude/`. Asks them
+to promote the `permissions.deny`/`ask` arrays from `global/settings.json`
+to `/etc/claude-code/managed-settings.json`, the one settings tier no
+user/project/local file can override, for three reasons stated in
+descending order of importance: (1) today's rules live in each user's
+own editable `settings.json`, the weakest possible place to enforce a
+credential-read or `rm -rf` denial; (2) the current "copy these files
+into your home directory" distribution mechanism has already let one
+observed account's deployed copy silently drift from the repo four
+separate times; (3) several keys already set in `global/settings.json`
+(e.g. `allowManagedMcpServersOnly`) are managed-only and are currently
+inert — they do nothing until a managed layer exists to read them.
+Explicitly scoped narrowly (just the `deny`/`ask` lists, optionally
+`allowManagedPermissionRulesOnly`/`disableBypassPermissionsMode`); not a
+request for a container, module, or install-process change. Status:
+proposal only — nothing in this repository depends on it being
+accepted.
