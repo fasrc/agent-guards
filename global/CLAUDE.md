@@ -160,6 +160,12 @@ failure mode this guards against.)
 - `kubectl apply/delete`, `terraform apply/destroy`, `cdk deploy/destroy`
 - Any package install — show me what's being installed first
 - `git push` to `main`/`master`; `git push --force` / `--force-with-lease`
+- Network reconnaissance/credentialed-access tools unprivileged
+  accounts can still run: `nc`/`ncat`/`netcat`, `nmap`, `telnet`, `ftp`,
+  `sshpass`
+- `apptainer`/`singularity` `exec`/`run` — a container can bind-mount
+  host paths and execute arbitrary code inside itself, outside what a
+  command-text permission rule can see
 
 ## Workspace Hygiene
 FASRC storage is shared and quota-capped, not a personal disk — clutter

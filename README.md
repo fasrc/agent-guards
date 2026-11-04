@@ -12,6 +12,26 @@ AI tools) behave when operating for FAS RC (Harvard Research
 Computing) users, primarily on the Cannon cluster (and, where noted,
 FASSE).
 
+> **Scope disclaimer**: this harness is designed and tuned for
+> **monitored, interactive sessions** — a human present and actively
+> watching for the whole session, per FASRC's own AI-agent policy
+> (https://docs.rc.fas.harvard.edu/kb/ai-agents/: "Monitor your agent
+> sessions actively... Don't run multiple agents without monitoring").
+> A long session surviving an SSH disconnect via `tmux` or an OOD
+> Remote Desktop is still in scope — the human is still there, just
+> reattaching — but it is **not** designed for, tested against, or
+> known to be safe for true unattended/headless execution (e.g. a
+> non-interactive `claude -p` invocation launched from inside an
+> `sbatch` script or a `scrontab` entry with no one watching live).
+> Several of the friction-reducing `allow` entries in `global/settings.json`
+> rely on a human actively reading the session transcript as the real
+> safety check in place of a per-action prompt; that assumption doesn't
+> hold once nothing is watching. Don't adapt this harness for
+> unattended execution without first getting explicit confirmation from
+> FASRC staff that it's permitted and under what conditions, and
+> revisiting the specific permission entries that depend on active
+> monitoring.
+
 ## Executive Summary
 
 Agentic coding tools on a shared HPC cluster can do real damage if
@@ -77,7 +97,25 @@ project it's working in.
   confirmation.** `rm -rf`, `chmod`/`chown`, `sudo`, any
   `curl`/`wget` (including piped-to-shell forms), `ssh`/`scp`/`rsync`/
   Globus/`rclone`, `kubectl`/`terraform`/`cdk` apply/destroy, package
-  installs, and any push or force-push to `main`/`master`.
+  installs, any push or force-push to `main`/`master`, unprivileged-
+  executable network/credential tools (`nc`/`netcat`/`nmap`/`telnet`/
+  `ftp`/`sshpass`), and `apptainer`/`singularity` `exec`/`run`.
+- **Routine, already-documented-safe actions don't re-prompt every
+  time.** Read-only/local git operations (`log`/`show`/`diff`/`status`/
+  `add`/`commit`/`fetch`/`pull --ff-only`/`branch`/`checkout -b`),
+  `module load`, inert `conda` subcommands (`activate`/`deactivate`/
+  `list`/`env list`/`info`/`env export`), and the Slurm-controller
+  exemptions this repo's own prose already calls out (`sacct`,
+  FASRC's `jobstats`) are allow-listed — closing a gap where the
+  repo's own docs called something safe but the permission engine
+  still prompted for it every time. Edits under the account's own
+  lab/netscratch storage tiers (`/n/holylabs/<lab>/`,
+  `/n/netscratch/<lab>/`) are allow-listed the same way reads already
+  were, since Unix group permissions gate what's actually writable
+  regardless. `squeue`/`scontrol`/`sinfo`/`showq`/`lsload` are
+  deliberately left prompting on every call — see the cluster-etiquette
+  bullet above — because the prompt is a rate-limit checkpoint, not
+  removable friction.
 - **Git workflow defaults to branch → PR, never direct pushes to
   `main`/`master`**, backed by two `global/hooks/` `PreToolUse` scripts
   — not just prompt rules or static globs — that ask git itself which
@@ -217,7 +255,10 @@ anything account-specific. Defines:
 - **Approval Gates** (always ask first): `rm -rf`, `chmod`, `chown`,
   `sudo`; pipe-to-shell; `ssh`/`scp`/`rsync`/Globus/rclone to remote
   hosts; `kubectl`/`terraform`/`cdk` apply/destroy; any package
-  install; `git push` to `main`/`master` or any force-push.
+  install; `git push` to `main`/`master` or any force-push;
+  unprivileged-executable network/credential tools (`nc`/`netcat`/
+  `nmap`/`telnet`/`ftp`/`sshpass`); `apptainer`/`singularity`
+  `exec`/`run`.
 - **Workspace Hygiene**: FASRC storage is shared and quota-capped, so
   clutter has a lab-wide cost a personal machine doesn't — don't leave
   scratch scripts, one-off test files, editor/IDE config, or misplaced
@@ -280,17 +321,41 @@ vars, disables the ability to turn off the permission-approval gate
 MCP usage to centrally managed servers only. Also holds the
 enforcement layer behind the CLAUDE.md prose rules that's the same for
 every unprivileged account, no placeholders:
-- **Allows**: reads under `/n/holylabs/**` (broad by design — Unix
-  group permissions already gate what's actually readable per
-  lab, so this only avoids a redundant confirmation prompt); `module
-  --version`/`module avail *`; `WebFetch(docs.rc.fas.harvard.edu)`;
-  `git diff *`/`git status`; `grep * ~/.gh-pat-store/*` — the one
-  deliberate, narrow carve-out in the credential-read denies below, so
-  the documented PAT workflow (`references/claude-code-github-pat-setup.md`)
-  can run without a prompt. Scoped to that single path precisely
-  because deny is absolute and can't be carved out of mid-pattern (see
-  below) — the path is named to avoid the `*secret*` deny instead of
-  trying to except it from one.
+- **Allows**: reads *and edits* under `/n/holylabs/**` (broad by
+  design — Unix group permissions already gate what's actually
+  readable/writable per lab, so this only avoids a redundant
+  confirmation prompt; `Edit` is the rule Claude Code actually checks
+  for file writes — a `Write(path)` rule is accepted but never matched,
+  per Anthropic's own permissions docs); `module --version`/`module
+  avail *`/`module load *`; `WebFetch(docs.rc.fas.harvard.edu)`;
+  local/idempotent git operations this repo's own
+  `references/git-on-cannon.md` already calls "safe to do without
+  confirmation" (`git diff *`/`git status`/`git log *`/`git show *`/
+  `git add *`/`git commit *`/`git fetch *`/`git pull --ff-only *`/
+  `git branch *`/`git checkout -b *`); `sacct *`, `jobstats *`,
+  `seff *`, and `seff-account *` — all four read a pre-aggregated
+  accounting database rather than querying the live controller, the
+  same exemption this repo's own prose already states by name for
+  `sacct`
+  (https://docs.rc.fas.harvard.edu/kb/convenient-slurm-commands/ lists
+  all four as the accounting/efficiency-reporting family); `uniq *` —
+  an inert, side-effect-free text filter in the same class as the
+  `wc`/`grep`/`head`/`tail` commands Claude Code itself always treats
+  as read-only, needed so a documented FASRC example like `sacct -j
+  <id> ... | uniq` doesn't prompt on the harmless half of the pipeline;
+  inert `conda` subcommands (`activate`/`deactivate`/
+  `list`/`env list`/`info`/`env export`); `grep * ~/.gh-pat-store/*` —
+  the one deliberate, narrow carve-out in the credential-read denies
+  below, so the documented PAT workflow
+  (`references/claude-code-github-pat-setup.md`) can run without a
+  prompt. Scoped to that single path precisely because deny is absolute
+  and can't be carved out of mid-pattern (see below) — the path is
+  named to avoid the `*secret*` deny instead of trying to except it
+  from one. `squeue`/`scontrol`/`sinfo`/`showq`/`lsload` are
+  deliberately **not** allow-listed even though they're read-only and
+  unprivileged-executable — the confirmation prompt is itself the
+  rate-limit checkpoint on the shared Slurm controller, not removable
+  friction.
 - **Asks** (mirrors `global/CLAUDE.md`'s "Approval Gates — Always Ask
   First", one entry per bullet): `rm -rf *`, `chmod *`/`chown *`; any
   `curl *`/`wget *` invocation — covers every call, not just piped
@@ -299,26 +364,33 @@ every unprivileged account, no placeholders:
   `ssh *`/`scp *`/`rsync *`/`rclone *`/`globus *`;
   `kubectl`/`terraform`/`cdk` apply/destroy; user-level package
   installs (`npm`/`pip`/`pip3`/`conda`/`mamba`/`uv`/`cargo`/`gem`/
-  `brew`); `git push` to `main`/`master` and any force-push. An `ask`
-  rule prompts every time — even when a narrower `allow` entry also
-  matches — so a gate here can't be retired by one "don't ask again".
+  `brew`); `git push` to `main`/`master` and any force-push;
+  unprivileged-executable network/credential tools with no other
+  coverage in this repo (`nc`/`ncat`/`netcat`/`nmap`/`telnet`/`ftp`/
+  `sshpass`); `apptainer`/`singularity` `exec`/`run` — a container can
+  bind-mount host paths and run arbitrary code inside itself, outside
+  what a command-text permission rule can see, so this mirrors the
+  `kubectl`/`terraform`/`cdk` apply/destroy pattern rather than denying
+  a legitimate, common FASRC tool outright. An `ask` rule prompts every
+  time — even when a narrower `allow` entry also matches — so a gate
+  here can't be retired by one "don't ask again".
 - **Denies** (mirrors "Security Rules", plus the gates that can't be
-  approved meaningfully): reads of `.env*`, `secrets/**`, SSH/GPG keys
-  and `id_*`/`*.pem`/`*.key`, cloud credentials (`.aws`, `.kube`,
-  `.config/gcloud`, `.azure`, `.docker/config.json`), git/network
-  credentials (`.git-credentials`, `.netrc`), language-ecosystem tokens
-  (`.pypirc`, `.npmrc`, `.Renviron`), research-data-transfer credentials
-  (`.irods`, `.globus*`, `.ncbi`, `*.ngc`), database credentials
-  (`.pgpass`, `.my.cnf`), shell history, and anything named
-  `*credentials*`/`*secret*`/`*_token`; `cat ~/.ssh/*`;
-  `env`/`printenv`/`set`; and `sudo` plus the root-only package
-  managers (`dnf`/`yum`/`rpm`) — those need privileges an unprivileged
-  account will never have, so prompting for them would ask a question
-  with no useful answer. `~/.gh-pat-store/**` is also explicitly denied
-  for `Read`/`cat`/`head`/`tail`/`less`/`more` — the allowed `grep`
-  above is the only sanctioned way to touch it, by design: it never
-  prints the full token, only confirms a variable name or extracts one
-  value inline per the PAT workflow doc.
+  approved meaningfully): reads of `.env*`, `.envrc`, `secrets/**`,
+  SSH/GPG keys and `id_*`/`*.pem`/`*.key`, cloud credentials (`.aws`,
+  `.kube`, `.config/gcloud`, `.azure`, `.docker/config.json`),
+  git/network credentials (`.git-credentials`, `.netrc`),
+  language-ecosystem tokens (`.pypirc`, `.npmrc`, `.Renviron`),
+  research-data-transfer credentials (`.irods`, `.globus*`, `.ncbi`,
+  `*.ngc`), database credentials (`.pgpass`, `.my.cnf`), shell history,
+  and anything named `*credentials*`/`*secret*`/`*_token`; `cat
+  ~/.ssh/*`; `env`/`printenv`/`set`; and `sudo` plus the root-only
+  package managers (`dnf`/`yum`/`rpm`) — those need privileges an
+  unprivileged account will never have, so prompting for them would ask
+  a question with no useful answer. `~/.gh-pat-store/**` is also
+  explicitly denied for `Read`/`cat`/`head`/`tail`/`less`/`more` — the
+  allowed `grep` above is the only sanctioned way to touch it, by
+  design: it never prints the full token, only confirms a variable name
+  or extracts one value inline per the PAT workflow doc.
 
 **Path-rule anchoring matters, and getting it wrong is silent.** `Read`
 and `Edit` patterns use gitignore syntax with four different anchorings:
@@ -381,8 +453,12 @@ existing `hooks` entry must be merged with, not replaced by, these).
 ### `global/settings.local.json` — per-account permission counterpart
 
 Mirrors `global/account.md`'s role for permissions: holds only the
-entries that genuinely vary per account. Currently a single allow entry,
-`Read(//n/netscratch/<your_lab>/**)` — `<your_lab>` is resolved by the
+entries that genuinely vary per account. Currently two allow entries —
+`Read(//n/netscratch/<your_lab>/**)` and `Edit(//n/netscratch/<your_lab>/**)`,
+mirroring the same read/edit pairing `global/settings.json` applies to
+`/n/holylabs/**` (Unix group permissions already gate what's actually
+writable, so this only avoids a redundant prompt on the account's own
+disposable scratch tier) — `<your_lab>` is resolved by the
 `account-setup` skill's discovery pass: a pure text substitution of the
 primary lab group, never a chance to add or remove other permission
 entries.

@@ -1,7 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Read(//n/netscratch/<your_lab>/**)"
+      "Read(//n/netscratch/<your_lab>/**)",
+      "Edit(//n/netscratch/<your_lab>/**)"
     ]
   }
 }
