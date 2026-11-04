@@ -36,7 +36,8 @@
       "Bash(conda env list *)",
       "Bash(conda info *)",
       "Bash(conda env export *)",
-      "Bash(grep * ~/.gh-pat-store/*)"
+      "Bash(grep * ~/.gh-pat-store/*)",
+      "Bash(git push *)"
     ],
     "ask": [
       "Bash(rm -rf *)",

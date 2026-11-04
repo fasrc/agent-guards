@@ -351,7 +351,16 @@ every unprivileged account, no placeholders:
   prompt. Scoped to that single path precisely because deny is absolute
   and can't be carved out of mid-pattern (see below) — the path is
   named to avoid the `*secret*` deny instead of trying to except it
-  from one. `squeue`/`scontrol`/`sinfo`/`showq`/`lsload` are
+  from one. `git push *` — pushing a feature branch is the normal,
+  repeated last step of this repo's own default branch → commit →
+  push → PR workflow, not an exception to it; the narrower `ask` rules
+  for `*main*`/`*master*`/`--force`/`-f` below still match and win
+  regardless of the broader allow (ask beats allow unconditionally,
+  not by specificity), and the `git-push-main-check.sh` hook still
+  independently inspects the actual push destination on every
+  invocation, so this doesn't weaken the main-branch protection — it
+  only stops prompting on the branches that were never the protection's
+  target. `squeue`/`scontrol`/`sinfo`/`showq`/`lsload` are
   deliberately **not** allow-listed even though they're read-only and
   unprivileged-executable — the confirmation prompt is itself the
   rate-limit checkpoint on the shared Slurm controller, not removable
