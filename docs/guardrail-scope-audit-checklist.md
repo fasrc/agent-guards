@@ -1,0 +1,216 @@
+# Guardrail scope-audit checklist
+
+**Status:** living checklist — re-run it, don't just read it once.
+
+## Purpose
+
+`agent-guards`' guardrails only do their job if they are, for every
+unprivileged FASRC Cannon/FASSE account:
+
+1. **Correct** — matches how Claude Code actually evaluates settings.
+2. **Accurate** — matches current FASRC cluster policy, not a snapshot of it.
+3. **Applicable** — true for every unprivileged account, not just the one
+   that happened to write the rule.
+4. **Non-bottleneck** — doesn't gate routine, already-safe operations.
+
+There is no automated tooling for checking any of this (this repo has none
+and shouldn't invent any — see root `CLAUDE.md`). Drift between deployed
+`~/.claude/*` files and this repo's templates has already happened silently
+four separate times, and at least one permission glob shipped with a relative
+instead of an anchored path before being caught by a proposal-doc review, not
+by a process. This checklist exists so the next gap is caught by a process
+instead of by chance.
+
+**How to use this**: run each scope section below in order. For every item,
+re-fetch the cited external reference — don't trust a previous cycle's "still
+accurate" note to still hold. Produce a *dispositioned* finding for each
+issue found (keep / tighten / loosen / escalate), not a pass/fail. Append
+dated findings to the log at the bottom of this file rather than writing a
+separate report each cycle.
+
+**Run this**: whenever `global/settings.json` or `global/CLAUDE.md` changes,
+after any FASRC infrastructure announcement (new partitions, storage-tier
+changes), and at least quarterly regardless of edits, to catch drift in the
+external docs this repo depends on but doesn't control.
+
+## Terminology note
+
+This repo's own vocabulary ("Universal" / "Account" / "Project" layers, see
+root `CLAUDE.md`) doesn't map 1:1 onto Claude Code's real settings hierarchy
+(managed > CLI args > project-local personal > project shared > user). In
+particular: `global/account.md` and `global/settings.local.json` — what this
+repo calls the "Account" layer — both deploy under `~/.claude/`, which makes
+them part of Claude Code's **user** scope, not a project-local one, despite
+the `settings.local.json` filename. Scope 2 below covers both halves of the
+user scope together for that reason.
+
+There is also a real, unfilled scope: Claude Code's actual project-local
+*personal* settings (a gitignored `<repo>/.claude/settings.local.json`).
+Nothing in this repo templates it. See scope 4.
+
+---
+
+## 1. Managed policy
+
+*Not deployed anywhere — proposal only.*
+
+**Files**: [`docs/managed-deployment-proposal.md`](managed-deployment-proposal.md);
+the managed-only keys in `global/settings.json` that stay inert until a
+managed tier exists (`allowManagedMcpServersOnly`,
+`allowManagedPermissionRulesOnly`, `allowManagedHooksOnly`,
+`sandbox.filesystem.allowManagedReadPathsOnly`,
+`sandbox.network.allowManagedDomainsOnly`).
+
+**External references**: `https://code.claude.com/docs/en/managed-settings`
+(managed-only key list, `managedSourcesBehavior`),
+`https://code.claude.com/docs/en/settings` (precedence order). No FASRC
+`kb/policy-*` page exists for this yet — it's a proposal to staff, not
+documented policy. Don't invent a URL for it.
+
+**Checklist**:
+- The proposal's quoted `deny`/`ask` arrays still match `global/settings.json`'s
+  live arrays verbatim.
+- The proposal's "currently inert" key list still matches Anthropic's current
+  managed-only key list.
+- The proposal's scope statement (Cannon login + compute nodes) hasn't been
+  outdated by a new node class.
+- No entry has been added to `global/settings.json` since the proposal was
+  last reviewed that should also be recommended for managed promotion.
+
+**Drift detection**: doc-vs-doc — diff the proposal's quoted arrays against
+the live file. There's nothing deployed yet, so there's no deployed-copy
+comparison to run.
+
+---
+
+## 2. User instructions
+
+Covers `global/CLAUDE.md`, `global/settings.json`,
+`global/skills/cannoncluster/**`, `global/hooks/*`, `global/account.md`, and
+`global/settings.local.json` — all of which deploy under `~/.claude/`.
+
+**Files + deployed counterparts**: `~/.claude/{CLAUDE.md, settings.json,
+account.md, settings.local.json, hooks/*, skills/cannoncluster/**}` on the
+auditor's own account.
+
+**External references**: `https://code.claude.com/docs/en/permissions`,
+`https://code.claude.com/docs/en/settings`,
+`https://code.claude.com/docs/en/memory` (CLAUDE.md `@`-import semantics),
+`https://code.claude.com/docs/en/hooks`; plus every
+`docs.rc.fas.harvard.edu/kb/policy-*`, `kb/running-jobs`, `kb/fasse`, and
+`kb/ai-agents` page cited inline in `global/CLAUDE.md` and in
+`global/skills/cannoncluster/references/*.md`.
+
+**Checklist**, mapped onto the prose-to-permissions-array convention from
+root `CLAUDE.md`:
+
+- **Security Rules ↔ `deny`**: every deny glob is anchored (`//**/` or `~/`,
+  never bare/relative — this is the exact bug class the managed-deployment
+  proposal documents as previously shipped); prose and array match 1:1 in
+  both directions; no deny glob broad enough to false-positive on a
+  legitimate non-secret file.
+- **Approval Gates ↔ `ask`**: every gate is genuinely hard-to-reverse or
+  affects shared/external state — not merely "looks risky"; the array
+  matches the prose list exactly, including the documented evasions (bare
+  `git push` resolving to main via upstream tracking, `sh -c 'curl ...'`
+  bypassing a `curl *` glob); the two git hooks
+  (`git-commit-on-main.sh`, `git-push-main-check.sh`) are still wired into
+  the deployed `~/.claude/settings.json`'s `hooks` key — the one thing a
+  naive `cp`-style deploy silently drops.
+- **Routine ops ↔ `allow`**: every entry is safe regardless of account, not
+  just "hasn't caused a problem yet"; cross-check every "safe to run without
+  confirmation" claim in `global/skills/cannoncluster/references/*.md`
+  against the `allow` array — a documented-safe operation that still prompts
+  is avoidable friction, not a security feature. (Exception: SLURM-controller
+  commands like `scontrol`/`squeue`/`sinfo` stay gated even though they're
+  read-only and unprivileged-executable — the prompt there is a rate-limit
+  checkpoint, not friction to remove.)
+- **Account sub-layer** (`account.md` / `settings.local.json`): every
+  placeholder is a genuinely per-account fact, not a universal default that
+  snuck in (or vice versa); re-run the actual discovery commands (`whoami`,
+  `id -Gn $USER`, `spart`) to catch staleness rather than trusting a prior
+  resolution; `settings.local.json` contains only the `<your_lab>`
+  substitution — any hand-added entry here is itself a scope violation.
+
+**Drift detection**:
+- `diff ~/.claude/CLAUDE.md global/CLAUDE.md` — expect byte-identical except
+  the one documented bootstrap line about `@~/.claude/account.md` resolving
+  to nothing.
+- For `settings.json`, don't diff the whole file (Claude Code itself writes
+  extra top-level keys like `enabledPlugins`/`effortLevel` that legitimately
+  vary). Extract just the governance-relevant subtree from both files first:
+  `jq '{env,permissions,hooks,sandbox,deniedMcpServers,allowManagedMcpServersOnly}'`
+  applied to the deployed file and the template, then diff the two extracted
+  blobs.
+- `diff -r ~/.claude/skills/cannoncluster/ global/skills/cannoncluster/` — no
+  placeholders live here, so any diff at all is drift.
+- `diff ~/.claude/hooks/<name>.sh global/hooks/<name>.sh` for each hook —
+  byte-identical expected.
+- For `account.md`, diff section headings only
+  (`diff <(grep '^#' global/account.md) <(grep '^#' ~/.claude/account.md)`)
+  — content is expected to differ (placeholders resolved), but the section
+  structure should track the template; a mismatch means a template update
+  didn't propagate.
+
+---
+
+## 3. Project instructions
+
+Covers `per-project/CLAUDE.md` and `per-project/settings.json` — the shared,
+checked-in project layer.
+
+**Files**: the templates; deployed counterpart is whatever real project repo
+instantiates them as `<repo>/CLAUDE.md` and `<repo>/.claude/settings.json`.
+
+**External references**: none beyond scope 2's Claude Code docs (project
+scope load/merge behavior) — the template is designed to defer to the
+universal layer rather than restate cluster policy itself.
+
+**Checklist**:
+- Any stated exception to universal guidance is explicit (per the template's
+  own "Follows global guidance" section), never a silent divergence.
+- The illustrative `Bash(pytest *)` entry has actually been swapped for the
+  real project's test/build/lint invocation — a leftover unmodified entry in
+  a non-Python project is a stale-template signal.
+- No double-gating (re-adding `ask` friction the universal layer already
+  clears) and no silent loosening (allowing something universal denies or
+  asks).
+
+**Drift detection**: structural diff only (section/heading list) between the
+templates and a real instantiation — content is expected to vary per
+project; the scaffold shouldn't silently fall behind template updates.
+
+---
+
+## 4. Local instructions — the gap
+
+There is **no template anywhere in this repo** for Claude Code's actual
+project-local personal scope: a gitignored `<repo>/.claude/settings.local.json`
+for a single user's own overrides to a specific project, distinct from both
+the account-wide `global/settings.local.json` and the shared, checked-in
+`per-project/settings.json`.
+
+This is confirmed intentional-by-omission for now — not a thing to close
+silently while running this checklist.
+
+**Checklist** (detection, not file review, since there's no file to review):
+- Re-confirm root `CLAUDE.md` and `README.md` still accurately describe only
+  the three files that exist, and don't imply coverage of this scope that
+  isn't there.
+- Watch for evidence that users are hand-writing personal project-local
+  settings that *should* live in `global/settings.local.json` (account-wide)
+  or `per-project/settings.json` (shared project) instead, because no
+  sanctioned home exists for the personal-project case.
+
+**Do not build a template to close this gap as a side effect of running this
+checklist.** If real workaround behavior turns up, escalate it as a separate
+repo-design discussion/PR — this checklist only detects and reports the
+signal.
+
+---
+
+## Findings log
+
+<!-- Append dated entries below, newest first. Format: `### YYYY-MM-DD` then
+a short dispositioned list (keep / tighten / loosen / escalate) per scope
+touched. -->
