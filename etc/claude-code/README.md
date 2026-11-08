@@ -1,40 +1,40 @@
-# Managed Claude Code templates (draft)
+# Managed Claude Code templates
 
-This directory is a **draft template**, not a deployed artifact. It mirrors
-the real managed-settings location on a Cannon/FASSE node
-(`/etc/claude-code/`) so that what's here maps directly onto what an FASRC
-administrator would actually place at that path — unlike `global/` (which
-deploys to `~/.claude/`) or `per-project/` (which deploys to a project's own
-`.claude/`), nothing here is copied anywhere by a user; it only moves if
-FASRC staff choose to adopt it centrally.
+This directory mirrors the real managed-settings location on a
+Cannon/FASSE node (`/etc/claude-code/`) so that what's here maps directly
+onto what an FASRC administrator would place at that path — unlike
+`global/` (which deploys to `~/.claude/`) or `per-project/` (which deploys
+to a project's own `.claude/`), nothing here is copied anywhere by a user;
+it only moves if FASRC staff choose to adopt it centrally.
 
-- **`CLAUDE.md`** — candidate content for `/etc/claude-code/CLAUDE.md`.
-  Filtered from [`../global/CLAUDE.md`](../global/CLAUDE.md) down to rules
-  worth *guaranteed, unoverridable delivery*: hard safety/compliance
-  invariants, not cluster mechanics or per-account facts. See the file's
-  own header for the full scoping rationale and an open question that
-  needs resolving before this is relied on.
-- **`managed-settings.json`** — candidate content for
-  `/etc/claude-code/managed-settings.json`. The `permissions.deny`/`ask`
-  arrays from [`../global/settings.json`](../global/settings.json),
-  verbatim, plus the two keys that only take effect at this tier
-  (`allowManagedPermissionRulesOnly`, `disableBypassPermissionsMode`).
-  Named `managed-settings.json`, not `settings.json`, to match the real
-  deploy filename and avoid confusion with this repo's other
-  `settings.json` templates.
+- **`CLAUDE.md`** — ready-to-deploy content for `/etc/claude-code/CLAUDE.md`.
+  Scoped to rules worth *guaranteed, unoverridable delivery*: hard
+  safety/compliance invariants and cluster-infrastructure facts that hold
+  for every agent regardless of user/project configuration — not cluster
+  mechanics, environment setup, or per-account facts, and not a user's
+  workflow preferences (e.g. git branching habits, package-manager
+  choice), which stay at the user/project tier since a managed file can't
+  know what an individual user wants and shouldn't impose one.
+- **`managed-settings.json`** — ready-to-deploy content for
+  `/etc/claude-code/managed-settings.json`. A subset of the
+  `permissions.deny`/`ask` arrays from [`../global/settings.json`](../global/settings.json) —
+  infrastructure-level and credential/security rules only, with
+  workflow-preference entries (package installs, git push target) left
+  out for the same reason as above — plus the two keys that only take
+  effect at this tier (`allowManagedPermissionRulesOnly`,
+  `disableBypassPermissionsMode`). Named `managed-settings.json`, not
+  `settings.json`, to match the real deploy filename and avoid confusion
+  with this repo's other `settings.json` templates.
 
 ## Relationship to the existing proposal
 
 [`../docs/managed-deployment-proposal.md`](../docs/managed-deployment-proposal.md)
 already asks FASRC staff to deploy the permission arrays now captured in
-`managed-settings.json`, and it explicitly deferred a managed `CLAUDE.md` as
-out of scope. This directory is the first concrete draft of both pieces
-together — input for staff evaluating what a managed deployment would look
-like, not a decision to proceed with the `CLAUDE.md` half that the proposal
-deferred. Before either file is adopted, re-read that proposal's "Blast
-radius" and "What we commit to before deployment" sections: the same CI/
-review/versioning prerequisites apply here, now covering two files instead
-of one.
+`managed-settings.json`, and it previously deferred a managed `CLAUDE.md` as
+out of scope. This directory now ships both pieces together. Before either
+file is adopted, re-read that proposal's "Blast radius" and "What we commit
+to before deployment" sections: the same CI/review/versioning
+prerequisites apply here, now covering two files instead of one.
 
 ## What's intentionally not here
 
