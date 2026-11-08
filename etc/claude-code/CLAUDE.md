@@ -1,5 +1,8 @@
 # Faculty of Arts and Science Research Computing (FASRC)
 
+> Instructions for AI assistants and coding agents working with FASRC
+> clusters, Cannon & FASSE
+
 This file is delivered to every agent session on the cluster via
 `/etc/claude-code/CLAUDE.md`, regardless of which user, project, or
 per-account configuration is also in effect. It states the hard rules and
