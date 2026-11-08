@@ -583,7 +583,9 @@ separate times; (3) several keys already set in `global/settings.json`
 (e.g. `allowManagedMcpServersOnly`) are managed-only and are currently
 inert — they do nothing until a managed layer exists to read them.
 Explicitly scoped narrowly (just the `deny`/`ask` lists, optionally
-`allowManagedPermissionRulesOnly`/`disableBypassPermissionsMode`); not a
+`disableBypassPermissionsMode` — but deliberately **not**
+`allowManagedPermissionRulesOnly`, which would void every user-tier
+`allow` entry cluster-wide; see the proposal for why); not a
 request for a container, module, or install-process change. Status:
 proposal only — nothing in this repository depends on it being
 accepted.
