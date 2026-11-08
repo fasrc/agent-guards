@@ -1,4 +1,4 @@
-# FAS RC Cannon/FASSE — Managed Claude Code Policy
+# Faculty of Arts and Science Research Computing (FASRC)
 
 This file is delivered to every agent session on the cluster via
 `/etc/claude-code/CLAUDE.md`, regardless of which user, project, or
