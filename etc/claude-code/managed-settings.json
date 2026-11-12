@@ -57,6 +57,5 @@
       "Bash(singularity exec *)", "Bash(singularity run *)"
     ]
   },
-  "allowManagedPermissionRulesOnly": true,
   "disableBypassPermissionsMode": "disable"
 }

@@ -16,15 +16,35 @@ Cannon login and compute nodes:
 /etc/claude-code/managed-settings.json
 ```
 
-Optionally alongside two keys that only become meaningful at this tier:
+Optionally alongside one key that only becomes meaningful at this tier:
 
-- `allowManagedPermissionRulesOnly: true` — "makes managed settings the only settings
-  source of permission rules."
 - `disableBypassPermissionsMode: "disable"` — already in our file, and it does work from
   user settings ("a user can set it in their own settings to lock themselves out of bypass
   mode"). But self-imposed and site-imposed are different things: at user tier the user
   who set it can also delete it. Managed is the only placement where it's a policy rather
   than a preference.
+
+**Please do not add `allowManagedPermissionRulesOnly`.** An earlier draft of this
+proposal listed it here as a second optional key, on the strength of its one-line
+summary ("makes managed settings the only settings source of permission rules"). That
+reading was wrong, and we withdrew it. Its documented effect is total: Claude Code
+"then ignores `allow`, `ask`, and `deny` rules in user, project, local, and
+`--settings` files, ignores `--allowedTools`, hides the always-allow choices in
+permission prompts, and stops saving new rules"
+([settings reference](https://code.claude.com/docs/en/settings-reference#allowmanagedpermissionrulesonly)).
+
+On this cluster that would void all 29 `allow` entries users rely on — `module load *`,
+`sacct *`, `git status`, `Read(//n/holylabs/**)`,
+`WebFetch(domain:docs.rc.fas.harvard.edu)` — and, with the always-allow choice hidden,
+each would prompt on every single call with no way to suppress it. It would also push
+users *toward* the Slurm controller: `sacct` reads the accounting database and is
+deliberately exempt from our query-cadence rule precisely so it can be used freely, but
+it would start prompting while `squeue` prompts identically.
+
+Omitting it costs nothing we're asking for. Managed settings already outrank every other
+source, so the `deny`/`ask` arrays bind regardless, and a user `allow` cannot widen them
+(rules evaluate `deny` → `ask` → `allow`, first match wins, so a managed `ask` beats a
+lower-tier `allow` unconditionally).
 
 **That is the whole request.** Everything else in this repository stays exactly where it
 is — copied into each user's own `~/.claude/` by that user, as today. The out-of-scope
@@ -87,7 +107,7 @@ or listed here. Nothing is unaccounted for.
 
 | Not requested | Why |
 |---|---|
-| **`permissions.allow`** | A managed `allow` is *equally* unoverridable. Forcing `Read(//n/holylabs/**)` on every account, with no way for a lab holding more sensitive data to narrow it, would make things worse rather than better. This belongs at user tier. |
+| **`permissions.allow`** | A managed `allow` is *equally* unoverridable. Forcing `Read(//n/holylabs/**)` on every account, with no way for a lab holding more sensitive data to narrow it, would make things worse rather than better. This belongs at user tier — which is also why `allowManagedPermissionRulesOnly` must stay unset, since it would void the user tier's `allow` list rather than leave it alone. See the warning under "The ask, stated narrowly". |
 | **`global/CLAUDE.md`** (as `/etc/claude-code/CLAUDE.md`) | Deferred deliberately. A managed CLAUDE.md is delivered to everyone and "cannot be excluded by individual settings" — but the documentation is explicit that Claude "treats them as context, not enforced configuration. To block an action regardless of what Claude decides, use a PreToolUse hook instead." So it would buy guaranteed *delivery* of prose and no enforcement. Worth revisiting later; it would muddy this request. A draft of what this could look like, if revisited, now exists at [`etc/claude-code/`](../etc/claude-code/) — still deferred, not part of this ask. |
 | **`global/account.md`**, **`global/settings.local.json`** | Per-account by construction — identity, group, default partition, lab storage paths. Meaningless at machine scope. |
 | **`theme`** | User preference. Managing it would be intrusive for no benefit. |

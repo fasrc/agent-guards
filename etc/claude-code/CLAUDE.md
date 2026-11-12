@@ -94,10 +94,11 @@ docs.rc.fas.harvard.edu for the relevant page rather than asserting an
 unverified rule.
 
 ## Permission enforcement
-`managed-settings.json` enforces `deny`/`ask` rules for this tier
-(`allowManagedPermissionRulesOnly: true` means no user or project settings
-file can loosen them). Two things to keep in mind about how that
-enforcement actually works:
+`managed-settings.json` enforces `deny`/`ask` rules for this tier. Managed
+settings sit above every other source, so no user or project settings file
+can loosen them; a user's own rules still apply for anything the managed
+file doesn't cover. Two things to keep in mind about how that enforcement
+actually works:
 - **Treat a denial's intent as binding, and never route around it.** A
   `permissions.deny` rule only covers the invocations it can see (e.g. a
   `Read` deny misses `grep -r` or a subprocess opening the file directly)
