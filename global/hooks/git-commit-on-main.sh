@@ -2,7 +2,9 @@
 # PreToolUse hook (ask) for `git commit` on a repo's main/master branch.
 #
 # global/CLAUDE.md's "branch -> commit -> push -> PR" default is a
-# permissions.deny glob (Bash(git push *main*)) for the push step, but
+# permissions.ask glob (Bash(git push *main*)) for the push step — ask,
+# not deny, because an approval gate must stay approvable; see the
+# Security-Rules/Approval-Gates mapping in the root CLAUDE.md — but
 # the written exception — "a solo scratch repo with no remote or
 # collaborators" — can't be expressed as a static glob, so the commit
 # step itself isn't covered there. This hook fills that gap: it asks

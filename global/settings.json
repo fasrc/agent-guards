@@ -81,6 +81,8 @@
       "Bash(while*lsload*)", "Bash(while*showq*)",
       "Bash(until*squeue*)", "Bash(until*sinfo*)", "Bash(until*scontrol*)",
       "Bash(until*lsload*)", "Bash(until*showq*)",
+      "Bash(for*squeue*)", "Bash(for*sinfo*)", "Bash(for*scontrol*)",
+      "Bash(for*lsload*)", "Bash(for*showq*)",
       "Read(//**/.env)", "Read(//**/.env.*)",
       "Read(//**/secrets/**)",
       "Read(//**/.gh-pat-store/**)",
