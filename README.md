@@ -4,13 +4,16 @@ This is a repository to keep all the files related to providing
 guidance and guardrails around Claude and other agentic AI based
 workflows.
 
-It is not a software project — there is no build, lint, or test
-tooling. The "product" is a set of Markdown/JSON/shell templates that
-get copied or symlinked into a user's `~/.claude/` or into a specific
-project's repo root, to configure how Claude Code (and other agentic
-AI tools) behave when operating for FAS RC (Harvard Research
-Computing) users, primarily on the Cannon cluster (and, where noted,
-FASSE).
+It is not a software project — there is no build, packaging, or
+test-framework tooling, and none is wanted. The "product" is a set of
+Markdown/JSON/shell templates that get copied or symlinked into a
+user's `~/.claude/` or into a specific project's repo root, to
+configure how Claude Code (and other agentic AI tools) behave when
+operating for FAS RC (Harvard Research Computing) users, primarily on
+the Cannon cluster (and, where noted, FASSE). Validation of the
+templates themselves — are they internally consistent, correctly
+anchored, and placed where Claude Code actually reads them? — is the
+one exception, and is actively wanted; see root `CLAUDE.md`.
 
 > **Scope disclaimer**: this harness is designed and tuned for
 > **monitored, interactive sessions** — a human present and actively
