@@ -109,6 +109,8 @@ or listed here. Nothing is unaccounted for.
 |---|---|
 | **`permissions.allow`** | A managed `allow` is *equally* unoverridable. Forcing `Read(//n/holylabs/**)` on every account, with no way for a lab holding more sensitive data to narrow it, would make things worse rather than better. This belongs at user tier — which is also why `allowManagedPermissionRulesOnly` must stay unset, since it would void the user tier's `allow` list rather than leave it alone. See the warning under "The ask, stated narrowly". |
 | **`global/CLAUDE.md`** (as `/etc/claude-code/CLAUDE.md`) | Deferred deliberately. A managed CLAUDE.md is delivered to everyone and "cannot be excluded by individual settings" — but the documentation is explicit that Claude "treats them as context, not enforced configuration. To block an action regardless of what Claude decides, use a PreToolUse hook instead." So it would buy guaranteed *delivery* of prose and no enforcement. Worth revisiting later; it would muddy this request. A draft of what this could look like, if revisited, now exists at [`etc/claude-code/`](../etc/claude-code/) — still deferred, not part of this ask. |
+| **`sandbox`** | Not requested here, but the one entry on this list we'd actively encourage you to look at separately. It is the only *real* enforcement in the file — `permissions` rules match the command text Claude writes, so `Bash(curl *)` misses `/usr/bin/curl` and `sh -c 'curl …'`, whereas `sandbox.filesystem.denyRead` blocks the read at the OS level regardless of how it's spelled. Ours sets `enabled: true` plus a `denyRead` list mirroring the credential paths in `deny`. We're leaving it out of this ask because sandboxing changes what *legitimate* work can do (a user whose job genuinely needs one of those paths has no recourse against a managed value), and because it deserves its own evaluation rather than riding along with a permission-list request. The two managed-only sandbox locks (`sandbox.filesystem.allowManagedReadPathsOnly`, `sandbox.network.allowManagedDomainsOnly`) are in the same category. |
+| **`hooks`** (and the `global/hooks/` scripts it points at) | Not requested, and not a close call. `hooks` *is* deliverable at this tier, but our two scripts are wired as `$HOME/.claude/hooks/…`, which under a managed file would mean root-owned policy executing a **user-writable** script — the user could edit the very thing meant to constrain them. A managed hook would need a root-owned `/etc/claude-code/hooks/` path and a way to ship executable code in the node image, which is a materially bigger ask than a JSON file and is not what this proposal is for. Two further unknowns we'd want closed first: whether a *missing or non-executable* hook script fails open or closed (undocumented — if closed, a bad deploy breaks every Bash call fleet-wide), and that `disableAllHooks: true` unloads managed hooks too, so a hook is an enforcement aid rather than a boundary. These stay at user tier. |
 | **`global/account.md`**, **`global/settings.local.json`** | Per-account by construction — identity, group, default partition, lab storage paths. Meaningless at machine scope. |
 | **`theme`** | User preference. Managing it would be intrusive for no benefit. |
 | **`env`** (telemetry/traffic keys), **`deniedMcpServers`** | Defensible as site policy and we'd accept them being included, but they work fine at user tier, so we're not asking. `deniedMcpServers` in particular "still merges from all sources." |
@@ -161,10 +163,13 @@ These are prerequisites we're volunteering, not conditions you should have to im
    the shell helpers pass `shellcheck`.
 2. **Tagged releases and a CHANGELOG.** You need to be able to say which version is
    deployed and what changed between versions. Neither exists today.
-3. **A second reviewer.** 76 of the repository's 81 commits are from one author. A
-   standard intended for every unprivileged FAS RC account should have more than one
-   person's judgement in it, and managed deployment is the point at which that stops being
-   a theoretical objection.
+3. **A second reviewer.** 144 of the repository's 149 commits are from one author; the
+   remaining 5 are from one FASRC staff member, and no change has gone through a
+   systematic review by anyone else. A standard intended for every unprivileged FAS RC
+   account should have more than one person's judgement in it, and managed deployment is
+   the point at which that stops being a theoretical objection. (Counts as of
+   2026-11-13 — if they look stale when you read this, they are; the argument doesn't
+   depend on the exact figures.)
 
 ## One question we can't answer ourselves
 

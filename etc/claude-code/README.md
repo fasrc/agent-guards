@@ -64,7 +64,16 @@ prerequisites apply here, now covering two files instead of one.
 ## What's intentionally not here
 
 Everything else in `global/` — the skill, `account.md`,
-`settings.local.json`, the `allow` array, `theme`, `env`, `deniedMcpServers`
-— stays at the user tier, for the reasons already given in the proposal's
-"Explicitly out of scope" table. This directory doesn't restate that
-reasoning; it only adds the `CLAUDE.md` half the proposal left out.
+`settings.local.json`, the `allow` array, `theme`, `env`, `deniedMcpServers`,
+and the `hooks` key with its `global/hooks/` scripts — stays at the user
+tier, for the reasons already given in the proposal's "Explicitly out of
+scope" table. This directory doesn't restate that reasoning; it only adds
+the `CLAUDE.md` half the proposal left out.
+
+`hooks` is worth one line here anyway, because it's the one entry whose
+absence looks like an oversight rather than a decision: a `PreToolUse` hook
+is the only mechanism that can enforce a rule needing runtime state (the
+cross-call Slurm query cadence, for instance, which no permission glob can
+count). It is deliberately absent all the same — see the proposal's table
+row for why, in short: our hooks resolve through `$HOME`, so managing them
+would have root-owned policy run a user-writable script.
