@@ -24,6 +24,22 @@ Optionally alongside one key that only becomes meaningful at this tier:
   who set it can also delete it. Managed is the only placement where it's a policy rather
   than a preference.
 
+  **It goes *inside* the `permissions` block, not at the top level** — the schema defines
+  it only as `permissions.disableBypassPermissionsMode`, and a top-level copy is silently
+  ignored rather than rejected. We shipped it in the wrong place until
+  [#69](https://github.com/fasrc/agent-guards/pull/69) caught it, so the shape is worth
+  stating explicitly rather than leaving to inference:
+
+  ```json
+  {
+    "permissions": {
+      "disableBypassPermissionsMode": "disable",
+      "deny":  [ "..." ],
+      "ask":   [ "..." ]
+    }
+  }
+  ```
+
 **Please do not add `allowManagedPermissionRulesOnly`.** An earlier draft of this
 proposal listed it here as a second optional key, on the strength of its one-line
 summary ("makes managed settings the only settings source of permission rules"). That
@@ -115,7 +131,7 @@ or listed here. Nothing is unaccounted for.
 | **`theme`** | User preference. Managing it would be intrusive for no benefit. |
 | **`env`** (telemetry/traffic keys), **`deniedMcpServers`** | Defensible as site policy and we'd accept them being included, but they work fine at user tier, so we're not asking. `deniedMcpServers` in particular "still merges from all sources." |
 | **`allowedMcpServers`** | Empty (`[]`) in our file today. It's the list that `allowManagedMcpServersOnly` locks, so if you enable that lock you'd want to set this deliberately at the same time rather than inherit our empty value. Raised so the pair isn't split by accident; not something we're asking you to adopt as written. |
-| **`$schema`**, **`mcpServers`** | Structural / empty. |
+| **`$schema`** | Structural. Present in all four settings files so editors and CI validate what the schema can validate. |
 | **`global/skills/cannoncluster/`** | A skill, not settings. Loaded from the user's own `~/.claude/skills/`; no managed equivalent is being requested. |
 | **FASSE** | A separate environment and a separate decision. We are not proposing that acceptance here implies anything for FASSE. |
 
@@ -159,8 +175,30 @@ These are prerequisites we're volunteering, not conditions you should have to im
 1. **Automated validation in CI.** The repository currently has none. Before we'd ask you
    to deploy, CI will assert on every change that: the JSON parses; every rule in the
    prose policy has a matching entry in the correct permissions array and vice versa; no
-   `Read`/`Edit` deny rule is relative-anchored (the #36 defect, permanently guarded); and
-   the shell helpers pass `shellcheck`.
+   `Read`/`Edit` deny rule is relative-anchored (the #36 defect, permanently guarded);
+   **every key sits where it actually takes effect**, checked against an explicit
+   allowlist of valid top-level keys (the #69 defect, see below); and the shell helpers
+   pass `shellcheck`.
+
+   That key-placement check needs its own assertion because **schema validation does not
+   catch it**. The published schema
+   ([`claude-code-settings.json`](https://json.schemastore.org/claude-code-settings.json))
+   sets `additionalProperties: true` at the top level and `false` inside `permissions`.
+   We tested all four cases against it:
+
+   | case | caught by schema? |
+   |---|---|
+   | `disableBypassPermissionsMode` at top level (the #69 defect) | **no** |
+   | an invented or misspelled top-level key | **no** |
+   | a bogus key inside `permissions` | yes |
+   | the corrected, nested form | n/a — valid |
+
+   So any key placed or spelled wrongly at the top level is silently inert and passes
+   every automated check we had planned. That matters disproportionately here because
+   several keys we care about fail exactly that way rather than erroring —
+   `allowManagedMcpServersOnly` is already documented below as inert at user tier, and
+   #69 was the same shape. All four settings files now carry a `$schema` line so editors
+   and CI catch what the schema *can* catch; the top-level allowlist covers the rest.
 2. **Tagged releases and a CHANGELOG.** You need to be able to say which version is
    deployed and what changed between versions. Neither exists today.
 3. **A second reviewer.** 144 of the repository's 149 commits are from one author; the
