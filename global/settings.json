@@ -152,6 +152,5 @@
     }
   ],
   "allowManagedMcpServersOnly": true,
-  "theme": "auto",
-  "mcpServers": {}
+  "theme": "auto"
 }

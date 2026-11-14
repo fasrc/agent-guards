@@ -125,6 +125,31 @@ root `CLAUDE.md`:
   commands like `scontrol`/`squeue`/`sinfo` stay gated even though they're
   read-only and unprivileged-executable — the prompt there is a rate-limit
   checkpoint, not friction to remove.)
+- **Key placement ↔ "does it actually do anything?"**: every key sits where
+  Claude Code reads it. This is its own check because **neither JSON parsing
+  nor schema validation catches a misplacement** — the published schema sets
+  `additionalProperties: true` at the top level (and `false` only inside
+  `permissions`), so a key put at the top level that belongs nested, or one
+  that's simply misspelled, validates cleanly and is silently ignored.
+  `disableBypassPermissionsMode` shipped at the top level of
+  `etc/claude-code/managed-settings.json` this way until PR #69; it belongs
+  at `permissions.disableBypassPermissionsMode`. To check, compare each
+  file's top-level keys against the schema's declared top-level properties
+  and treat anything unrecognised as suspect, not as a harmless extra:
+  ```bash
+  curl -sL https://json.schemastore.org/claude-code-settings.json -o /tmp/cc-schema.json
+  python3 -c "
+  import json,sys
+  ok=set(json.load(open('/tmp/cc-schema.json'))['properties'])
+  for f in sys.argv[1:]:
+      extra=set(json.load(open(f)))-ok
+      print(f, '->', sorted(extra) or 'all top-level keys recognised')
+  " global/settings.json global/settings.local.json per-project/settings.json etc/claude-code/managed-settings.json
+  ```
+  Pair this with the managed-only keys noted above: a key can be both
+  correctly *placed* and still inert because it only functions at a tier
+  this file isn't deployed to (`allowManagedMcpServersOnly` is the standing
+  example). Placement and tier are separate failure modes; check both.
 - **Account sub-layer** (`account.md` / `settings.local.json`): every
   placeholder is a genuinely per-account fact, not a universal default that
   snuck in (or vice versa); re-run the actual discovery commands (`whoami`,
