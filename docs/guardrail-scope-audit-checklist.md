@@ -13,13 +13,26 @@ unprivileged FASRC Cannon/FASSE account:
    that happened to write the rule.
 4. **Non-bottleneck** — doesn't gate routine, already-safe operations.
 
-There is no automated tooling for checking any of this (this repo has none
-and shouldn't invent any — see root `CLAUDE.md`). Drift between deployed
-`~/.claude/*` files and this repo's templates has already happened silently
-four separate times, and at least one permission glob shipped with a relative
-instead of an anchored path before being caught by a proposal-doc review, not
-by a process. This checklist exists so the next gap is caught by a process
-instead of by chance.
+There is no automated tooling for checking any of this **today**, but there
+should be: root `CLAUDE.md`'s "not a software project" rule carves out
+validation of the templates themselves, and
+[`managed-deployment-proposal.md`](managed-deployment-proposal.md) commits to
+having it in CI before asking FASRC staff to deploy anything. Until that
+exists, this checklist is the mechanism, and the items below marked with a
+runnable snippet are the ones most ready to be lifted into it.
+
+**Treat the manual process as known-insufficient, not as the goal.** Drift
+between deployed `~/.claude/*` files and this repo's templates has already
+happened silently four separate times. Worse, three substantive defects
+shipped and were caught by a person reading carefully rather than by this
+checklist: a permission glob with a relative instead of an anchored path
+(PR #36, caught in a proposal-doc review), `allowManagedPermissionRulesOnly`
+silently voiding every user-tier `allow`/`ask`/`deny` rule (PR #68), and
+`disableBypassPermissionsMode` placed at a top level where the published
+schema ignores it without error (PR #69, caught by an outside contributor).
+This checklist exists so the next gap is caught by a process instead of by
+chance — and its own track record is the argument for automating the parts
+that can be automated.
 
 **How to use this**: run each scope section below in order. For every item,
 re-fetch the cited external reference — don't trust a previous cycle's "still

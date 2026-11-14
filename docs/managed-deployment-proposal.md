@@ -172,7 +172,11 @@ deploy anything — not to ask you to absorb the risk.
 
 These are prerequisites we're volunteering, not conditions you should have to impose:
 
-1. **Automated validation in CI.** The repository currently has none. Before we'd ask you
+1. **Automated validation in CI.** The repository currently has none; our own
+   contributor guidance previously forbade adding any, which made this commitment
+   undeliverable as written. That was resolved by narrowing the rule: building,
+   packaging and unit-testing the templates stays out of scope, validating them does
+   not. Before we'd ask you
    to deploy, CI will assert on every change that: the JSON parses; every rule in the
    prose policy has a matching entry in the correct permissions array and vice versa; no
    `Read`/`Edit` deny rule is relative-anchored (the #36 defect, permanently guarded);
