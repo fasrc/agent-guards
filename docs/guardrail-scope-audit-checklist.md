@@ -252,3 +252,63 @@ signal.
 <!-- Append dated entries below, newest first. Format: `### YYYY-MM-DD` then
 a short dispositioned list (keep / tighten / loosen / escalate) per scope
 touched. -->
+
+### 2026-11-16
+
+Trigger: ad hoc review of `etc/claude-code/CLAUDE.md` against the scope
+sentence in its own `README.md`. Scopes 1 and 2 touched.
+
+**Scope 1 — managed policy: _tighten_.** The draft managed `CLAUDE.md` had
+drifted from "not cluster mechanics … not a user's workflow preferences."
+Removed three bullets that are job mechanics rather than enforceable FASRC
+policy — `sbatch`-vs-backgrounded-`salloc`, "a job ID is not a running job,"
+and "never guess an account's default partition or storage-tier paths." All
+three already existed near-verbatim in `global/CLAUDE.md`, so the trim was
+lossless. Replaced the per-partition-table "never guess resource limits"
+bullet with a terse line grounded in `kb/responsibilities/` §§2 and 8.
+Standing test for next cycle: of each bullet here, ask *would an FASRC
+administrator enforce this, or is it advice about doing the user's job well?*
+
+**Scope 2 — user instructions: _keep, plus an accuracy fix_.** Received the
+removed mechanics (already present) and gained the remaining admin-level
+rules from `kb/responsibilities/`: `sbatch` pacing (0.5–1 s), the 10,000-job
+per-user cap, the ≥10-minute runtime request, the test-partition
+prohibition, and the resource-misuse clause.
+
+**Scope 1 + 2 — FASRC accuracy defect found: _escalate, now fixed_.** This is
+the failure mode the "don't state FASRC policy from memory" rule exists to
+catch, and it had shipped. Four files asserted the Slurm polling cadence as a
+flat "never more than once per 10 minutes" **hard rule** with `sacct`
+**exempt**. `https://docs.rc.fas.harvard.edu/kb/responsibilities/.md` §"Don't
+bother the scheduler too frequently – Slurm Poll" actually says: *"Optimally,
+one can poll Slurm using these commands once every 10 minutes or so with an
+absolute cutoff at once every minute,"* and *"sacct … you can poll more
+frequently with this method with a cadence of once per minute."* So 10
+minutes is FASRC's recommendation, **1 minute is the hard floor**, and
+`sacct` is outside the 10-minute cadence but **still capped at once per
+minute** — not unlimited. Corrected in `etc/claude-code/CLAUDE.md`,
+`global/CLAUDE.md`, `global/skills/cannoncluster/{SKILL.md,
+references/gotchas.md}`, `README.md`, and
+`docs/managed-deployment-proposal.md`, each now attributing the rule to FASRC
+rather than stating it as this repo's own. `etc/claude-code/managed-settings.json`
+needed no change — the `while`/`until`/`for` loop denies violate a 1-minute
+floor just as they did a 10-minute one.
+
+Two things worth carrying forward:
+- **Attribute, don't assert.** Every one of the four sites stated a real
+  FASRC rule in this repo's own voice with no link, which is why none of them
+  could be checked against the source and all four drifted together.
+- **Accuracy can loosen a guardrail.** Replacing an absolute "10 minutes"
+  with "10-minute target, 1-minute floor" is more faithful but hands a model
+  a range, and models optimise toward floors. The wording in all four files
+  deliberately frames 10 minutes as what the agent *does* and 1 minute as a
+  violation threshold, never as a budget. Re-read that framing next cycle
+  rather than only re-checking the numbers.
+
+**Open, not closed here:** `sbatch` pacing and the 10,000-job cap landed at
+the user tier only. They are rate limits on shared scheduler state by the
+same mechanism as the polling rule that stays managed, so there is an
+argument for duplicating them into `etc/claude-code/CLAUDE.md` — especially
+now that "a job ID is not a running job" (whose real value was deterring
+resubmission of a job wrongly believed stuck) no longer sits there. Decided
+user-tier-only for now; revisit.

@@ -53,9 +53,11 @@ On this cluster that would void all 29 `allow` entries users rely on — `module
 `sacct *`, `git status`, `Read(//n/holylabs/**)`,
 `WebFetch(domain:docs.rc.fas.harvard.edu)` — and, with the always-allow choice hidden,
 each would prompt on every single call with no way to suppress it. It would also push
-users *toward* the Slurm controller: `sacct` reads the accounting database and is
-deliberately exempt from our query-cadence rule precisely so it can be used freely, but
-it would start prompting while `squeue` prompts identically.
+users *toward* the Slurm controller: `sacct` reads the accounting database, so FASRC
+holds it outside the 10-minute controller cadence (at once per minute,
+[kb/responsibilities](https://docs.rc.fas.harvard.edu/kb/responsibilities/.md)) and we
+allow-list it to keep it the path of least resistance — but it would start prompting
+while `squeue` prompts identically.
 
 Omitting it costs nothing we're asking for. Managed settings already outrank every other
 source, so the `deny`/`ask` arrays bind regardless, and a user `allow` cannot widen them

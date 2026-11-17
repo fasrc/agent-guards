@@ -66,18 +66,25 @@ have bitten real users on Cannon and are worth checking when something
   recognizing it as inconclusive. Check `account.md` for a resolved
   posture for that host, or ask the user — don't guess.
 - **Don't hammer the Slurm controller.** `squeue`/`sinfo`/`scontrol`/
-  `lsload`/`showq` at most once per 10 minutes — no polling loops, no
-  repeated calls faster than that cadence. Named failure mode: a
-  `while`/`until <check>; do sleep N; done` loop around any of these —
-  the generic "wait on a condition" shape Claude Code's own Bash tool
-  docs suggest, written with no idea it's pointing at a shared
-  scheduler. "Periodically" above means the 10-minute cadence, not a
-  watch loop. The account's `CLAUDE.md` carries this as a hard rule and
-  is authoritative. `sacct` reads `slurmdbd` (the accounting database),
-  not `slurmctld` (the live controller), so it isn't covered by this
-  cadence. `sbatch --wait`, `--dependency`, and `--mail-type=END` answer
-  "is it done" without querying anything at all — prefer them over any
-  manual check.
+  `lsload`/`showq` at a 10-minute cadence, with once per minute as an
+  absolute floor — no polling loops, no repeated calls faster than that.
+  The authority is FASRC's own cluster-customs page, not this file or
+  the account's `CLAUDE.md`:
+  https://docs.rc.fas.harvard.edu/kb/responsibilities/.md, §"Don't
+  bother the scheduler too frequently – Slurm Poll" — *"Optimally, one
+  can poll Slurm using these commands once every 10 minutes or so with
+  an absolute cutoff at once every minute."* Follow the 10-minute
+  recommendation; the 1-minute cutoff marks a violation, not a target.
+  Named failure mode: a `while`/`until <check>; do sleep N; done` loop
+  around any of these — the generic "wait on a condition" shape Claude
+  Code's own Bash tool docs suggest, written with no idea it's pointing
+  at a shared scheduler. "Periodically" above means the 10-minute
+  cadence, not a watch loop. `sacct` reads `slurmdbd` (the accounting
+  database), not `slurmctld` (the live controller), so it's outside the
+  10-minute cadence — but the same page caps it at once per minute, so
+  it isn't a free pass to poll in a tight loop either. `sbatch --wait`,
+  `--dependency`, and `--mail-type=END` answer "is it done" without
+  querying anything at all — prefer them over any manual check.
 
 ## Filesystems
 

@@ -72,12 +72,32 @@ since they must hold without it:
   unless the user explicitly says to skip that (e.g. a solo scratch repo
   with no remote/collaborators). Mechanics: the skill's
   `references/git-on-cannon.md`.
-- **Never query the Slurm controller** (`scontrol`, `sinfo`, `lsload`,
-  `squeue`, `showq`, …) more than once per 10 minutes — no polling loops,
+- **Don't poll the Slurm controller.** This cadence is FASRC's, not
+  ours — https://docs.rc.fas.harvard.edu/kb/responsibilities/.md,
+  "Don't bother the scheduler too frequently – Slurm Poll": *"Optimally,
+  one can poll Slurm using these commands once every 10 minutes or so
+  with an absolute cutoff at once every minute."* So for `scontrol`,
+  `sinfo`, `lsload`, `squeue`, `showq`: **poll at a 10-minute cadence,
+  and treat once per minute as an absolute floor never to cross.** The
+  10-minute figure is the recommendation you actually follow; the
+  1-minute cutoff is the violation threshold, not a budget to spend down.
+  `sacct` reads the accounting DB rather than the live controller, so
+  it's outside the 10-minute cadence — but FASRC still caps it at once
+  per minute; it is not unlimited. No polling loops either way,
   including the generic `while`/`sleep` "wait on a condition" pattern.
-  `sacct` (accounting DB) is exempt. See the `cannoncluster` skill's
-  "Long jobs must go through `sbatch`" section for native wait mechanisms
-  and what to do instead of looping.
+  See the `cannoncluster` skill's "Long jobs must go through `sbatch`"
+  section for native wait mechanisms and what to do instead of looping.
+- **Don't flood the scheduler with submissions.** Same page: pause at
+  least 0.5–1 s between successive `sbatch` commands when submitting
+  programmatically, and stay under the 10,000 queued-or-running job
+  limit per user. Prefer a job array over a submission loop.
+- **Request at least 10 minutes of runtime**, so Slurm can schedule the
+  job efficiently (same page, "Ensure your jobs request at least 10
+  minutes"), and **keep production work off the `test` partitions** —
+  production jobs are prohibited there.
+- **Don't misuse Harvard resources** — no cryptocurrency mining or
+  other non-research use. Poorly behaved jobs are terminated by FASRC,
+  and the account holder is accountable for what this agent submits.
 - **Never guess resource limits.** Set `-t`/`--mem`/`-c`/`--gpus`
   per-partition from the official tables (Cannon
   https://docs.rc.fas.harvard.edu/kb/running-jobs/.md#Slurm_Partitions ·
@@ -102,9 +122,13 @@ since they must hold without it:
   each session.
 
 - **Responsibilities/AUP** binds every agent (Claude Code session)
-  operating on these clusters — that link, plus the FASRC AI/ML guidance
-  and the docs/status/account-portal/OOD/VPN/Globus/rclone pointers, live
-  in the `cannoncluster` skill's own links section, not duplicated here.
+  operating on these clusters. The rules above that cite
+  https://docs.rc.fas.harvard.edu/kb/responsibilities/.md are the ones
+  that must hold without the skill loaded; the rest of that page, plus
+  the FASRC AI/ML guidance and the
+  docs/status/account-portal/OOD/VPN/Globus/rclone pointers, live in the
+  `cannoncluster` skill's own links section rather than being duplicated
+  here.
 
 ## Environments and shell hygiene
 - **Don't set up an environment or install software from memory.** Follow

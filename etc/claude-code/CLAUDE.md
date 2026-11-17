@@ -44,29 +44,33 @@ These protect shared infrastructure and hold regardless of what any
 account- or project-level file says:
 - **Never run real (multi-minute/multi-core) work on a login node** —
   move to compute first.
-- **Anything that must run unattended or survive an SSH disconnect goes
-  through `sbatch`** — never background it inside an interactive
-  allocation to dodge a disconnect.
-- **Never query the Slurm controller** (`scontrol`, `sinfo`, `lsload`,
-  `squeue`, `showq`, …) more than once per 10 minutes — no polling loops.
+- **Don't poll the Slurm controller.** FASRC sets this cadence, not this
+  file — https://docs.rc.fas.harvard.edu/kb/responsibilities/.md,
+  "Don't bother the scheduler too frequently – Slurm Poll": *"Optimally,
+  one can poll Slurm using these commands once every 10 minutes or so
+  with an absolute cutoff at once every minute."* For `squeue`, `sinfo`,
+  `scontrol`, `lsload`, `showq`: **poll at a 10-minute cadence; once per
+  minute is an absolute floor no agent may cross.** The 10-minute figure
+  is FASRC's recommendation and the 1-minute cutoff is the violation
+  threshold — treat the recommendation as what you actually do, not as a
+  range to optimise within. `sacct` reads the accounting database rather
+  than `slurmctld`, so it's outside the 10-minute cadence, but FASRC caps
+  it at the same **once per minute** — it is not unlimited.
   This limits polling *frequency* only: running a Slurm command directly
   is a normal, unprivileged-user action and is not otherwise restricted —
   see https://docs.rc.fas.harvard.edu/kb/convenient-slurm-commands/.md.
-  The accounting database (`sacct`) is exempt from the polling limit.
   `managed-settings.json` blocks the `while`/`until`/`for`-loop form of
   this antipattern in a single shell command, but it cannot catch polling
-  done as separate commands spaced under 10 minutes apart across turns or
-  tool calls — no permission rule has state across calls to count
-  frequency, so that case rests on this instruction being followed, not
-  on a technical control.
-- **Never guess resource limits.** Size `-t`/`--mem`/`-c`/`--gpus` to the
-  official per-partition tables (Cannon
-  https://docs.rc.fas.harvard.edu/kb/running-jobs/.md#Slurm_Partitions ·
-  FASSE https://docs.rc.fas.harvard.edu/kb/fasse/.md#SLURM_and_Partitions),
-  never reused across partitions or pasted in as a starting value.
-- **A job ID is not a running job** — `sbatch` returning and `squeue`
-  showing the job queued don't mean it's progressing; check
-  `scontrol show job <id>`'s `Reason`/`StartTime` once.
+  done as separate commands spaced too closely across turns or tool calls
+  — no permission rule has state across calls to count frequency, so that
+  case rests on this instruction being followed, not on a technical
+  control.
+- **Request resources accurately.** Per the same page (§"Be as accurate
+  as possible when specifying memory for jobs" and §"Do not over
+  constrain your jobs"), both over- and under-requesting waste shared
+  capacity and degrade scheduling for everyone. *How* to size a request
+  for a given partition is user-tier mechanics and is deliberately not
+  stated here.
 - **Don't repeatedly reset file timestamps on netscratch to dodge the
   90-day purge.** Per FASRC's scratch policy
   (https://docs.rc.fas.harvard.edu/kb/policy-scratch/.md), using `touch`
@@ -74,9 +78,6 @@ account- or project-level file says:
   can trigger administrative action. A first `touch` on a given file is
   fine; touching it again afterward specifically to extend its purge
   clock is not.
-- **Never guess an account's default partition or storage-tier paths** —
-  these are per-account facts resolved at the user tier, not universal
-  ones; this managed file intentionally does not supply them.
 
 ## Verify policies before asserting them
 FASRC storage/security/retention policies are binding, not general
@@ -88,6 +89,8 @@ classification, read the specific page rather than guessing a URL:
 - Scratch purge: https://docs.rc.fas.harvard.edu/kb/policy-scratch/.md
 - Data retention/deletion: https://docs.rc.fas.harvard.edu/kb/fas-rc-research-data-retention-and-deletion-policy/.md
 - Acceptable use: https://docs.rc.fas.harvard.edu/kb/acceptable-use/.md
+- Cluster customs and user responsibilities (scheduler cadence, job
+  sizing, partition use): https://docs.rc.fas.harvard.edu/kb/responsibilities/.md
 
 If none of these cover the question at hand, search
 docs.rc.fas.harvard.edu for the relevant page rather than asserting an

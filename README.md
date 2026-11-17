@@ -107,9 +107,9 @@ project it's working in.
   time.** Read-only/local git operations (`log`/`show`/`diff`/`status`/
   `add`/`commit`/`fetch`/`pull --ff-only`/`branch`/`checkout -b`),
   `module load`, inert `conda` subcommands (`activate`/`deactivate`/
-  `list`/`env list`/`info`/`env export`), and the Slurm-controller
-  exemptions this repo's own prose already calls out (`sacct`,
-  FASRC's `jobstats`) are allow-listed — closing a gap where the
+  `list`/`env list`/`info`/`env export`), and the accounting-DB commands
+  this repo's own prose holds outside the Slurm-controller cadence
+  (`sacct`, FASRC's `jobstats`) are allow-listed — closing a gap where the
   repo's own docs called something safe but the permission engine
   still prompted for it every time. Edits under the account's own
   lab/netscratch storage tiers (`/n/holylabs/<lab>/`,
@@ -219,10 +219,16 @@ anything account-specific. Defines:
   `account.md` or ask the user rather than assuming either branch;
   anything
   unattended or needing to survive a disconnect goes through `sbatch`,
-  never backgrounded under `salloc`; never query the Slurm Controller
-  (`scontrol`, `sinfo`, `lsload`, `squeue`, `showq`) more than once per
-  10 minutes, `sacct` excepted (it reads the accounting DB, not the
-  controller); never guess per-partition resource limits — check the
+  never backgrounded under `salloc`; poll the Slurm controller
+  (`scontrol`, `sinfo`, `lsload`, `squeue`, `showq`) at FASRC's
+  10-minute cadence with once per minute as an absolute floor, `sacct`
+  outside the 10-minute cadence but still capped at once per minute
+  (it reads the accounting DB, not the controller) — the cadence is
+  FASRC's own, from `kb/responsibilities/`, not this repo's invention;
+  pace programmatic `sbatch` submissions 0.5–1 s apart and stay under
+  the 10,000-job per-user cap; request at least 10 minutes of runtime
+  and keep production work off the `test` partitions;
+  never guess per-partition resource limits — check the
   official Cannon/FASSE partition tables, and never paste a partition
   ceiling in as an example value; the ceiling alone isn't sufficient
   either, since a scheduled maintenance reservation can silently defer a
