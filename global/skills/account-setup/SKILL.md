@@ -1,6 +1,6 @@
 ---
 name: account-setup
-description: Runs the discovery pass that resolves ~/.claude/account.md (identity, FASSE access, default SLURM partition, storage-tier paths, environment-manager preference, private/dedicated node posture) and the <your_lab> placeholder in ~/.claude/settings.local.json. Use whenever ~/.claude/account.md is missing, still has an unresolved "run `...`" placeholder in any bullet, or a resolved fact may be stale — the user mentions switching labs or groups, a new default partition, a newly purchased storage tier, or working from a lab's own login/analysis host not yet listed under "Private/dedicated nodes".
+description: Runs the discovery pass that resolves ~/.claude/account.md (identity, FASSE access, managed-tier presence, default SLURM partition, storage-tier paths, environment-manager preference, private/dedicated node posture) and the <your_lab> placeholder in ~/.claude/settings.local.json. Use whenever ~/.claude/account.md is missing, still has an unresolved "run `...`" placeholder in any bullet, or a resolved fact may be stale — the user mentions switching labs or groups, a new default partition, a newly purchased storage tier, or working from a lab's own login/analysis host not yet listed under "Private/dedicated nodes".
 ---
 
 # Resolving `~/.claude/account.md`
@@ -33,7 +33,8 @@ process of resolving it.
 ## Steps
 
 1. Work through `~/.claude/account.md` section by section (Identity →
-   FASSE access → Defaults → Private/dedicated nodes). For each bullet,
+   FASSE access → Managed tier → Defaults → Private/dedicated nodes).
+   For each bullet,
    run its discovery command (`whoami`/`id -u`, `groups`/`id -Gn $USER`,
    `spart`, `quota <path>`/`quota -g <group> <path>`, etc.) and follow
    any judgment-call instruction already written into that bullet (e.g.
@@ -53,6 +54,16 @@ process of resolving it.
    those must stay placeholder'd (or, for `global/CLAUDE.md`, identical
    for every unprivileged account) regardless of what gets resolved for
    this account.
+
+## The "Managed tier" bullet is load-bearing
+
+`~/.claude/CLAUDE.md` deliberately carries **no** FASRC cluster policy — it
+assumes `/etc/claude-code/CLAUDE.md` supplies it. The `Managed tier present`
+bullet records whether that assumption actually holds
+(`ls /etc/claude-code/CLAUDE.md`). Resolve it honestly: if it's `no`, the
+session genuinely has no policy tier, and `~/.claude/CLAUDE.md` tells Claude to
+say so before doing cluster work. Don't record `yes` optimistically, and re-run
+this one check when the user works from a node class they haven't used before.
 
 ## Re-running after something changes
 

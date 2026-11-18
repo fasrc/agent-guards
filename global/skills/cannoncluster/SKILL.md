@@ -199,8 +199,8 @@ More detail in [`references/filesystems.md`](references/filesystems.md).
 ## Moving data off Cannon
 
 For a handful of files to a known remote host, `scp`/`rsync` are fine
-(always confirm before running — see the account's `CLAUDE.md`
-Approval Gates). For anything larger, or transfers to external
+(always confirm before running — both are gated by the managed tier's
+`managed-settings.json`). For anything larger, or transfers to external
 collaborators/cloud storage, prefer purpose-built tools instead:
 
 | Situation | Use |
