@@ -199,8 +199,8 @@ More detail in [`references/filesystems.md`](references/filesystems.md).
 ## Moving data off Cannon
 
 For a handful of files to a known remote host, `scp`/`rsync` are fine
-(always confirm before running — see the account's `CLAUDE.md`
-Approval Gates). For anything larger, or transfers to external
+(always confirm before running — both are gated by the managed tier's
+`managed-settings.json`). For anything larger, or transfers to external
 collaborators/cloud storage, prefer purpose-built tools instead:
 
 | Situation | Use |
@@ -274,10 +274,10 @@ Check these **once per shell**, not in a loop — including the
 read, not a recheck loop. In particular, never wrap the `squeue` check
 above in a `while`/`until <check>; do sleep N; done` loop — that's the
 generic "wait on a condition" pattern Claude Code's own tool docs
-suggest, and it hammers the shared scheduler. Slurm queries are
-rate-limited to once per 10 minutes (see `references/gotchas.md`);
-check once, then stop and tell the user when to check back, or ask
-before checking again.
+suggest, and it hammers the shared scheduler. FASRC asks for a
+10-minute polling cadence with once per minute as an absolute cutoff
+(see `references/gotchas.md`); check once, then stop and tell the user
+when to check back, or ask before checking again.
 
 ## Common gotchas
 

@@ -14,8 +14,11 @@ When editing here, the audience is a *future Claude Code session reading these f
 
 ## Structure
 
+- `etc/claude-code/` — templates for the **managed (organization) tier**, mirroring the real path `/etc/claude-code/` on a Cannon/FASSE node. Deployed by FASRC staff via config management, not copied by a user:
+  - `etc/claude-code/CLAUDE.md` — the FASRC cluster-policy floor. Loads before every user and project `CLAUDE.md` and **cannot be excluded** by `claudeMdExcludes`, so it is the only instruction file guaranteed to reach a user who has no `~/.claude/` at all — which is most of them. It must therefore be **complete and standalone**: account posture, FASSE separation, AUP/DUA obligations, shared-infrastructure rules, policy-verification links, permission semantics, and untrusted-content handling. It uses **no `@`-imports**, deliberately: whether an import inside a managed file resolves per-user is undocumented, and nothing here should depend on the answer.
+  - `etc/claude-code/managed-settings.json` — the enforced `deny`/`ask` arrays plus `permissions.disableBypassPermissionsMode`. This, not the managed `CLAUDE.md`, is the actual boundary; see "Managed CLAUDE.md is guidance, not enforcement" below.
 - `global/` — templates for **account-wide** configuration, meant to land in a user's `~/.claude/`:
-  - `global/CLAUDE.md` — a fixed, universal standard for `~/.claude/CLAUDE.md`. Its content is intentionally identical for every unprivileged FAS RC account on Cannon and FASSE: cluster policy, security rules, and approval gates that are true regardless of who's using it. It has no placeholders and no first-run discovery pass — it imports `~/.claude/account.md` (`@~/.claude/account.md`) for anything account-specific rather than baking those facts in.
+  - `global/CLAUDE.md` — the account standard for `~/.claude/CLAUDE.md`, identical for every unprivileged FAS RC account. It deliberately carries **no FASRC cluster policy** — that is managed-tier content, and restating it here is the double-documentation failure this split exists to prevent. What lives here instead: the `account.md` import, the login-vs-compute hostname test, the `cannoncluster` skill trigger, job-launch mechanics, git branch→PR default, environment/shell hygiene, the two approval gates managed deliberately omits (package install, `git push` to main/force), the personal credential-helper rule, and workspace hygiene.
   - `global/account.md` — template for `~/.claude/account.md`, the per-account counterpart to `global/CLAUDE.md`. This is where the first-run discovery pass lives: placeholders like `whoami`/`groups`/`spart` output are meant to be resolved once per account and the results written back into the file, so later sessions read concrete facts (identity, FASSE status, default partition, storage paths) instead of re-deriving them every time. `global/CLAUDE.md` imports this file automatically; keep resolved values here, never in `global/CLAUDE.md` itself.
   - `global/settings.json` — baseline Claude Code settings (telemetry disabled, MCP servers denied by default, `disableBypassPermissionsMode`), **plus the universal permission `allow`/`ask`/`deny` lists**: the `deny` set (`sudo`, root-only package managers, `env`-`printenv`-`set`, and reads of `.env`-`secrets/**`-`~/.ssh/**`-`~/.aws/**`-`~/.kube/**`-`~/.gnupg/**`-`~/.git-credentials`), the `ask` set mirroring `global/CLAUDE.md`'s Approval Gates (`rm -rf`/`chmod`/`chown`, any `curl`/`wget` invocation, `ssh`/`scp`/`rsync`/`rclone`, user-level package installs, `git push` to `main`/`master` or force-push), and the handful of `allow` entries safe for any account (`module --version`/`module avail *`, `WebFetch(docs.rc.fas.harvard.edu)`, `git diff *`/`git status`, and a broad `Read(//n/holylabs/**)` — Unix group permissions already gate what's actually readable per lab, so this only avoids a redundant confirmation prompt). No placeholders; identical for every unprivileged account, same as `global/CLAUDE.md`.
   - `global/settings.local.json` — the per-account counterpart to `global/settings.json`, mirroring `global/account.md`'s role: holds only the permission entries that genuinely vary per account (currently `Read(//n/netscratch/<your_lab>/**)`). `<your_lab>` is resolved by the same discovery pass that fills in `account.md` (see `global/account.md`'s blockquote, which is its sole home — `global/CLAUDE.md` retains only a bootstrap line for the case where `~/.claude/account.md` doesn't exist yet and the `@`-import silently resolves to nothing) — a pure text substitution of the primary lab group, never a chance to add/remove other permission entries. Don't hand-fill it separately or treat it as literal.
@@ -24,17 +27,25 @@ When editing here, the audience is a *future Claude Code session reading these f
   - `per-project/CLAUDE.md` — a template for that project's root `CLAUDE.md` on Cannon (build/test/lint tooling, entry points, data locations, container definitions). Explicitly not for `$HOME`-style ad hoc working directories.
   - `per-project/settings.json` — template for that project's own `<repo>/.claude/settings.json` (shared/checked into the project's repo, unlike the personal `.claude/settings.local.json`). Holds permission entries specific to that project's own tooling (currently an illustrative `Bash(pytest *)` — swap for whatever the project's actual test/lint/build invocation is, matching its `per-project/CLAUDE.md` "Overview" section).
 
-## The three-layer model
+## The four-layer model
 
-This repo encodes a specific architecture for how Claude Code guidance should be layered, and edits should preserve it: **Universal**, **Account**, and **Project** — the same three layers `README.md` describes, applied to both `CLAUDE.md` and `settings.json`.
+This repo encodes a specific architecture for how Claude Code guidance should be layered, and edits should preserve it: **Managed**, **Universal**, **Account**, and **Project**, applied to both `CLAUDE.md` and `settings.json`.
 
+0. **Managed** — `etc/claude-code/CLAUDE.md` and
+   `etc/claude-code/managed-settings.json`, deployed by FASRC staff to
+   `/etc/claude-code/` on Cannon and FASSE. The source of truth for
+   **FASRC policy**: what the institution requires of every agent on its
+   clusters, whether or not that account has configured anything. Loads
+   before every other tier and cannot be excluded. **Nothing below this
+   layer may restate its content** — see "One rule, one tier" below.
 1. **Universal** — `global/CLAUDE.md` (deployed as `~/.claude/CLAUDE.md`),
    `global/settings.json`, and the `cannoncluster` skill
-   (`global/skills/cannoncluster/`). The source of truth for cluster
-   policy, security rules, approval gates, and the enforced permission
-   allow/ask/deny lists behind them — a fixed standard, identical across
-   every unprivileged account, that governs *every* project the account
-   touches. No placeholders; never edited per account or per project.
+   (`global/skills/cannoncluster/`). The account standard: job-launch
+   mechanics, workflow defaults, and the permission entries the managed
+   tier deliberately leaves to personal preference. Identical across
+   every unprivileged account, no placeholders — but **not** a second
+   copy of cluster policy. It assumes the Managed layer is present and
+   says so when `account.md` reports it isn't.
 2. **Account** — `global/account.md` (deployed as `~/.claude/account.md`,
    imported automatically via `@~/.claude/account.md`) and
    `global/settings.local.json`. Holds the facts and permission entries
@@ -61,17 +72,55 @@ new permission entries in the layer that matches where the corresponding
 `CLAUDE.md` guidance would live, not bundled into whichever settings
 file happens to be open.
 
+### One rule, one tier
+
+`/etc/claude-code/CLAUDE.md` and `~/.claude/CLAUDE.md` are **both always
+loaded, in every session**. A rule written into both is pure context cost paid
+by every user on every turn, and a second place for the rule to drift. So:
+**if the managed tier states it, no lower tier restates it.** When adding a
+rule, ask whether it is FASRC policy (→ managed) or this account's mechanics
+and preferences (→ `global/`). The answer is rarely ambiguous; where it is,
+prefer managed, because that is the tier that reaches users with no
+configuration at all.
+
+This is the opposite of the `CLAUDE.md`-vs-skill rule below, and deliberately
+so: the skill is *conditionally* loaded, so duplicating into it buys guaranteed
+delivery. The managed tier is *unconditionally* loaded, so duplicating into it
+buys nothing.
+
+The dependency this creates is real and has one mitigation: `account.md`'s
+**Managed tier present** field. If it reads `no`, `global/CLAUDE.md` instructs
+Claude to say the policy tier is absent rather than proceeding as if it were
+loaded. Don't remove that safety valve while slimming anything.
+
+### Managed CLAUDE.md is guidance, not enforcement
+
+Anthropic's docs are explicit: *"Settings rules are enforced by the client
+regardless of what Claude decides to do. CLAUDE.md instructions shape Claude's
+behavior but are not a hard enforcement layer."* A user `CLAUDE.md` loads
+*after* managed and can contradict it, and a session started with CLAUDE.md
+loading off drops the managed content too. The `claudeMd` key in
+`managed-settings.json` does not fix this — it documents its precedence as
+"same as a managed CLAUDE.md file", i.e. the same loading pipeline.
+
+Consequence for editing: anything that must hold **regardless** belongs in
+`etc/claude-code/managed-settings.json` (`deny`/`ask`/`sandbox`) or a
+`PreToolUse` hook. The managed `CLAUDE.md` carries the reasoning and the
+behavioural shaping. Never describe it as a boundary.
+
 ## Conventions to preserve when editing
 
-- **`CLAUDE.md` is always loaded; the skill is not. Don't "deduplicate" a rule into the skill.** A rule that lives *only* in `global/skills/cannoncluster/` silently stops firing in sessions that don't look Cannon-shaped — commit `def7971` is the precedent, where the branch → PR default lived only in `references/git-on-cannon.md` and so missed the light-editing-then-commit session it matters most for. Overlap between `global/CLAUDE.md` and the skill is therefore often deliberate redundancy, not waste. Mechanics, recipes, and lookup URLs belong in the skill; rules whose failure is silent, delayed, or not cluster-shaped stay in `global/CLAUDE.md`, with their rationale attached — a bare imperative is easier to reason around than one that says what breaks.
-- **Security rules and approval gates are load-bearing, not boilerplate — and each prose section maps to its own permissions array.** `permissions` has three arrays, evaluated `deny` → `ask` → `allow` (first match wins), and `global/CLAUDE.md`'s two policy sections map one-to-one onto the first two:
-  - `## Security Rules` ("do NOT … unless I ask") → **`deny`**. Reads of `.env`/`secrets/**`/`~/.ssh`/`~/.aws`/`~/.kube`/`~/.gnupg`/`~/.git-credentials`, and `env`/`printenv`/`set`. Deny is absolute — an allow rule cannot carve an exception out of it — so only put things here that should never happen.
-  - `## Approval Gates — Always Ask First` → **`ask`**, never `deny`. A gate means "prompt me"; filing it under `deny` turns it into "never, even if I say yes". `ask` also prompts every time even when a narrower `allow` matches, so a gate here can't be silently retired by one "don't ask again".
-  - Routine, obviously-safe operations → **`allow`**.
+- **`CLAUDE.md` is always loaded; the skill is not. Don't "deduplicate" a rule into the skill.** A rule that lives *only* in `global/skills/cannoncluster/` silently stops firing in sessions that don't look Cannon-shaped — commit `def7971` is the precedent, where the branch → PR default lived only in `references/git-on-cannon.md` and so missed the light-editing-then-commit session it matters most for. Overlap between `global/CLAUDE.md` and the skill is therefore often deliberate redundancy, not waste. Mechanics, recipes, and lookup URLs belong in the skill; rules whose failure is silent, delayed, or not cluster-shaped stay in whichever always-loaded tier owns them (managed for policy, `global/CLAUDE.md` for account mechanics).
+- **Cite the source; don't re-explain it. Three exceptions.** Both always-loaded files are rationed context, so a rule is normally one imperative line plus the authoritative FASRC URL — the explanation is what the linked page is for. Keep rationale attached on exactly three rules, where the violation looks like a *sensible shortcut* and a bare imperative is easy to reason around: netscratch `touch`-to-dodge-purge (FASRC calls it filesystem abuse; this repo once shipped the opposite advice), treat-a-denial's-intent-as-binding (routing around a denial looks helpful), and the 1-minute Slurm-poll floor (a documented floor reads as a budget to spend down). Adding a fourth needs the same test, not a general sense that context would help.
+- **Security rules and approval gates are load-bearing, not boilerplate — and each prose section maps to its own permissions array, in its own tier.** `permissions` has three arrays, evaluated `deny` → `ask` → `allow` (first match wins). Since the managed/user split, the prose↔array mapping spans two tiers and both halves must be kept:
+  - **Managed tier**: `etc/claude-code/CLAUDE.md`'s `## Permissions` section ↔ `etc/claude-code/managed-settings.json`'s `deny`/`ask` arrays. The prose summarises what's denied (credential files, SSH/cloud keys, shell history, `env`/`printenv`/`set`) and what's gated (`rm -rf`, `chmod`/`chown`, `curl`/`wget`, `ssh`/`scp`/`rsync`/`globus`/`rclone`, `kubectl`/`terraform`/`cdk`, `nc`/`nmap`/`telnet`/`ftp`/`sshpass`, `apptainer`/`singularity`). Deny is absolute — an allow rule cannot carve an exception out of it — so only put things there that should never happen.
+  - **User tier**: `global/CLAUDE.md`'s `## This account's own gates` ↔ the entries in `global/settings.json` that `managed-settings.json` deliberately omits as workflow preference — package installs, `git push` to `main`/`master` or force-push, and the `~/.git-credentials` helper rule. This section exists *only* for entries managed doesn't cover; anything managed already states must not reappear here.
+  - A gate means "prompt me" and belongs in **`ask`**, never `deny` — filing it under `deny` turns it into "never, even if I say yes". `ask` also prompts every time even when a narrower `allow` matches, so a gate can't be silently retired by one "don't ask again".
+  - Routine, obviously-safe operations → **`allow`**. Note `allow` is user-tier only: a managed `allow` would be equally unoverridable and would make things worse, which is why `managed-settings.json` has no `allow` array.
 
-  If you change one side, update the other. Two things that make this mapping subtler than it looks, both worth preserving:
+  If you change one side, update the other — and check you changed it in the right tier. Two things that make this mapping subtler than it looks, both worth preserving:
   - **Some gates belong in `deny` because approving them is meaningless on an unprivileged account.** `sudo`, `dnf`/`yum`/`rpm` need root, which this account will never have, so there is nothing a prompt could usefully ask. Don't "fix" them into `ask` for symmetry with the prose.
   - **A Bash rule matches the command text Claude writes, so it is not a security boundary around a program.** `Bash(curl *)` misses `/usr/bin/curl` and `sh -c 'curl …'`; `Bash(rm -rf *)` and `Bash(git push *main*)` have the same limit plus their own evasions (e.g. `git push` with no args resolving to main via upstream tracking) — see the `ask`/`sandbox`/`hooks` entries in `global/settings.json` for what's covered and `global/hooks/git-push-main-check.sh` for the one case that needs runtime state instead of a glob. Real filesystem/network enforcement is sandboxing; to inspect full command text with your own logic, use a `PreToolUse` hook. Don't describe these rules as if they were airtight.
 - **FASSE vs. Cannon separation is a hard rule, repeated deliberately** in `global/CLAUDE.md` and the skill: FASSE is a physically separate Level-3 environment, and Level-3 data must never cross to Cannon or back. Don't collapse this into a single "cluster" concept when editing either file.
 - **Don't state FASRC policy from memory.** `global/CLAUDE.md` has a section specifically warning against asserting quota/retention/security policy without checking the current `docs.rc.fas.harvard.edu/kb/policy-*` page — this repo previously shipped a netscratch `touch`-to-dodge-purge suggestion that turned out to violate actual FASRC policy. Any new guidance about cluster policy added here should link to the authoritative docs rather than assert the rule directly.
-- **Placeholders are intentional — but only in files meant to vary per account/project.** Angle-bracket tokens (`<your_lab>`, `<lab_group>`, `<ENV>`, `<PATH>`) and `> Template for...` blockquote instructions in `global/account.md`, `per-project/CLAUDE.md`, `global/settings.local.json`, and `per-project/settings.json` mark first-run discovery steps meant to be resolved once and written back with concrete values — don't "fix" them by inventing generic defaults that apply to no one. `global/CLAUDE.md` and `global/settings.json` are the exception: both are deliberately placeholder-free and must stay identical across every unprivileged account — anything that would otherwise need a placeholder there belongs in `global/account.md` (for `CLAUDE.md` facts) or `global/settings.local.json` (for permission entries) instead.
+- **Placeholders are intentional — but only in files meant to vary per account/project.** Angle-bracket tokens (`<your_lab>`, `<lab_group>`, `<ENV>`, `<PATH>`) and `> Template for...` blockquote instructions in `global/account.md`, `per-project/CLAUDE.md`, `global/settings.local.json`, and `per-project/settings.json` mark first-run discovery steps meant to be resolved once and written back with concrete values — don't "fix" them by inventing generic defaults that apply to no one. `global/CLAUDE.md`, `global/settings.json`, and both files under `etc/claude-code/` are the exception: all are deliberately placeholder-free. The `global/` pair must stay identical across every unprivileged account; the `etc/claude-code/` pair must stay identical across every *node*, since one deployed copy serves all users — anything that would otherwise need a placeholder belongs in `global/account.md` (for `CLAUDE.md` facts) or `global/settings.local.json` (for permission entries) instead.

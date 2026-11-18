@@ -65,34 +65,59 @@ Nothing in this repo templates it. See scope 4.
 
 ## 1. Managed policy
 
-*Not deployed anywhere — proposal only.*
+*Authored for deployment to `/etc/claude-code/` on Cannon and FASSE. Check
+whether it is actually deployed on the node you're auditing from
+(`ls /etc/claude-code/CLAUDE.md`) before interpreting anything below —
+"deployed" and "in the repo" are different states and the gap between them
+is itself a finding.*
 
-**Files**: [`docs/managed-deployment-proposal.md`](managed-deployment-proposal.md);
-the managed-only keys in `global/settings.json` that stay inert until a
-managed tier exists (`allowManagedMcpServersOnly`,
-`allowManagedPermissionRulesOnly`, `allowManagedHooksOnly`,
-`sandbox.filesystem.allowManagedReadPathsOnly`,
+**Files**: [`etc/claude-code/CLAUDE.md`](../etc/claude-code/CLAUDE.md),
+[`etc/claude-code/managed-settings.json`](../etc/claude-code/managed-settings.json),
+[`docs/managed-deployment-proposal.md`](managed-deployment-proposal.md); the
+managed-only keys in `global/settings.json` that stay inert until a managed
+tier exists (`allowManagedMcpServersOnly`, `allowManagedPermissionRulesOnly`,
+`allowManagedHooksOnly`, `sandbox.filesystem.allowManagedReadPathsOnly`,
 `sandbox.network.allowManagedDomainsOnly`).
 
 **External references**: `https://code.claude.com/docs/en/managed-settings`
 (managed-only key list, `managedSourcesBehavior`),
-`https://code.claude.com/docs/en/settings` (precedence order). No FASRC
-`kb/policy-*` page exists for this yet — it's a proposal to staff, not
-documented policy. Don't invent a URL for it.
+`https://code.claude.com/docs/en/settings` (precedence order),
+`https://code.claude.com/docs/en/memory` (managed CLAUDE.md location,
+`claudeMdExcludes` exemption, `claudeMd` key, the **Project instructions**
+values); plus every `docs.rc.fas.harvard.edu` policy page cited inline in
+`etc/claude-code/CLAUDE.md`. No FASRC `kb/policy-*` page documents this
+harness itself — don't invent a URL for it.
 
 **Checklist**:
-- The proposal's quoted `deny`/`ask` arrays still match `global/settings.json`'s
-  live arrays verbatim.
+- **Standalone test.** Read `etc/claude-code/CLAUDE.md` *alone* and ask whether
+  an agent with no `~/.claude/` at all would behave acceptably — on Cannon and
+  on FASSE. That is the real deployment condition for most users, and it is the
+  single most important item in this scope.
+- **One rule, one tier.** No rule appears in both `etc/claude-code/CLAUDE.md`
+  and `global/CLAUDE.md`. Both are always loaded, so overlap is a defect, not
+  redundancy. Read them side by side; any sentence that could sit in either is
+  a finding.
+- **Nothing was lost in the split.** Every rule deleted from `global/CLAUDE.md`
+  has an equivalent in the managed file, and the three deliberately user-tier
+  entries (package install, `git push` target, credential helper) are *not* in
+  managed.
+- The managed file still carries no `@`-imports and no placeholders — one
+  deployed copy serves every user on the node.
+- `global/account.md`'s `Managed tier present` bullet still exists and the
+  `account-setup` skill still resolves it. This is the only thing standing
+  between a missed config-management run and a session with no policy tier.
+- Every FASRC quote in the managed file still appears verbatim at its source.
+- The proposal's quoted `deny`/`ask` arrays still match
+  `etc/claude-code/managed-settings.json` and `global/settings.json`.
 - The proposal's "currently inert" key list still matches Anthropic's current
   managed-only key list.
-- The proposal's scope statement (Cannon login + compute nodes) hasn't been
-  outdated by a new node class.
-- No entry has been added to `global/settings.json` since the proposal was
-  last reviewed that should also be recommended for managed promotion.
+- The proposal's scope statement hasn't been outdated by a new node class.
 
-**Drift detection**: doc-vs-doc — diff the proposal's quoted arrays against
-the live file. There's nothing deployed yet, so there's no deployed-copy
-comparison to run.
+**Drift detection**: if a managed tier is deployed, diff the deployed
+`/etc/claude-code/*` against this repo's `etc/claude-code/*` — byte-identical
+expected, no placeholders to account for. If it isn't deployed, that is the
+finding: `global/CLAUDE.md` assumes it and no longer carries policy itself.
+Also diff the proposal's quoted arrays against the live JSON.
 
 ---
 
@@ -117,16 +142,21 @@ auditor's own account.
 **Checklist**, mapped onto the prose-to-permissions-array convention from
 root `CLAUDE.md`:
 
-- **Security Rules ↔ `deny`**: every deny glob is anchored (`//**/` or `~/`,
+- **Deny prose ↔ `deny`**: every deny glob is anchored (`//**/` or `~/`,
   never bare/relative — this is the exact bug class the managed-deployment
-  proposal documents as previously shipped); prose and array match 1:1 in
-  both directions; no deny glob broad enough to false-positive on a
-  legitimate non-secret file.
-- **Approval Gates ↔ `ask`**: every gate is genuinely hard-to-reverse or
+  proposal documents as previously shipped); no deny glob broad enough to
+  false-positive on a legitimate non-secret file. **Note the prose half now
+  lives in `etc/claude-code/CLAUDE.md`'s "Permissions" section, not in
+  `global/CLAUDE.md`** — check the mapping across tiers, and treat any
+  reappearance of deny prose in `global/CLAUDE.md` as a one-rule-one-tier
+  violation.
+- **Gate prose ↔ `ask`**: every gate is genuinely hard-to-reverse or
   affects shared/external state — not merely "looks risky"; the array
-  matches the prose list exactly, including the documented evasions (bare
+  matches the prose exactly, including the documented evasions (bare
   `git push` resolving to main via upstream tracking, `sh -c 'curl ...'`
-  bypassing a `curl *` glob); the two git hooks
+  bypassing a `curl *` glob). `global/CLAUDE.md`'s "This account's own gates"
+  must contain *only* the entries `managed-settings.json` omits — package
+  installs, the `git push` target, the credential-helper rule. The two git hooks
   (`git-commit-on-main.sh`, `git-push-main-check.sh`) are still wired into
   the deployed `~/.claude/settings.json`'s `hooks` key — the one thing a
   naive `cp`-style deploy silently drops.
@@ -252,3 +282,118 @@ signal.
 <!-- Append dated entries below, newest first. Format: `### YYYY-MM-DD` then
 a short dispositioned list (keep / tighten / loosen / escalate) per scope
 touched. -->
+
+### 2026-11-18
+
+Trigger: FASRC staff confirmed the managed tier will actually be deployed, to
+**both Cannon and FASSE**, as a separate `/etc/claude-code/CLAUDE.md`. Scopes 1
+and 2 restructured.
+
+**Architecture change — the repo is now four layers, not three.** Managed sits
+above Universal. The design target moved from "`global/CLAUDE.md` is the only
+file anyone loads" to "the managed file is the floor for every session,
+including the majority of users who never create a `~/.claude/`". Consequences:
+`etc/claude-code/CLAUDE.md` became complete and standalone FASRC policy;
+`global/CLAUDE.md` became an account layer that restates none of it.
+
+**New standing rule: one rule, one tier.** Both files are always loaded, so a
+rule written into both is context paid by every user on every turn plus a second
+place to drift. This is deliberately the *opposite* of the `CLAUDE.md`-vs-skill
+convention — the skill is conditionally loaded, so duplicating into it buys
+guaranteed delivery; the managed tier is unconditionally loaded, so duplicating
+into it buys nothing.
+
+**Sizing**: 226 lines (global, pre-change) + 132 (managed) = 358 naive deployed.
+Now 110 + 112 = 222 — 38% below naive, and slightly below what a user loads from
+`global/CLAUDE.md` alone today. Verified zero section overlap and zero
+sentence-level overlap by keyword sweep in both directions.
+
+**Dependency introduced, mitigated not eliminated.** `global/CLAUDE.md` now
+assumes the managed tier exists. A node that misses the config-management run
+has no policy tier and a user file that assumes one. Mitigation: a new
+`Managed tier present` bullet in `global/account.md`, resolved by the
+`account-setup` skill; when it reads `no`, `global/CLAUDE.md` instructs Claude
+to say policy is absent rather than proceed. Also recorded in
+`etc/claude-code/README.md`: **deploy managed before publishing the slimmed
+`global/`**, or early adopters sit in a window with neither tier carrying policy.
+
+**Verified against Anthropic's docs, not assumed** (`code.claude.com/docs/en/memory`):
+`/etc/claude-code/CLAUDE.md` is a real managed-policy location; it loads before
+user and project files; `claudeMdExcludes` cannot exclude it; a session with
+CLAUDE.md loading off drops it anyway. The `claudeMd` key was evaluated as a way
+around that last point and **rejected** — its documented precedence is "same as
+a managed CLAUDE.md file", i.e. the same loading pipeline, so it buys no
+resilience while turning reviewable Markdown into an escaped JSON string. Worth
+re-testing with root if anyone wants certainty.
+
+**Rationale policy tightened**: a rule is now one imperative line plus its FASRC
+URL, with rationale kept on exactly three where the violation looks like a
+sensible shortcut — netscratch `touch`, treat-a-denial's-intent-as-binding, and
+the 1-minute poll floor. Adding a fourth requires the same test.
+
+**Open**: the managed `CLAUDE.md` is guidance, not enforcement, and this
+restructure does not change that. The only way to enforce the cross-call Slurm
+cadence is a root-owned `/etc/claude-code/hooks/` `PreToolUse` hook — now
+feasible, since FASRC staff control the node image. Two unknowns to close first
+(does a missing/non-executable hook fail open or closed; `disableAllHooks: true`
+unloads managed hooks too). Escalate as its own cycle.
+
+### 2026-11-16
+
+Trigger: ad hoc review of `etc/claude-code/CLAUDE.md` against the scope
+sentence in its own `README.md`. Scopes 1 and 2 touched.
+
+**Scope 1 — managed policy: _tighten_.** The draft managed `CLAUDE.md` had
+drifted from "not cluster mechanics … not a user's workflow preferences."
+Removed three bullets that are job mechanics rather than enforceable FASRC
+policy — `sbatch`-vs-backgrounded-`salloc`, "a job ID is not a running job,"
+and "never guess an account's default partition or storage-tier paths." All
+three already existed near-verbatim in `global/CLAUDE.md`, so the trim was
+lossless. Replaced the per-partition-table "never guess resource limits"
+bullet with a terse line grounded in `kb/responsibilities/` §§2 and 8.
+Standing test for next cycle: of each bullet here, ask *would an FASRC
+administrator enforce this, or is it advice about doing the user's job well?*
+
+**Scope 2 — user instructions: _keep, plus an accuracy fix_.** Received the
+removed mechanics (already present) and gained the remaining admin-level
+rules from `kb/responsibilities/`: `sbatch` pacing (0.5–1 s), the 10,000-job
+per-user cap, the ≥10-minute runtime request, the test-partition
+prohibition, and the resource-misuse clause.
+
+**Scope 1 + 2 — FASRC accuracy defect found: _escalate, now fixed_.** This is
+the failure mode the "don't state FASRC policy from memory" rule exists to
+catch, and it had shipped. Four files asserted the Slurm polling cadence as a
+flat "never more than once per 10 minutes" **hard rule** with `sacct`
+**exempt**. `https://docs.rc.fas.harvard.edu/kb/responsibilities/.md` §"Don't
+bother the scheduler too frequently – Slurm Poll" actually says: *"Optimally,
+one can poll Slurm using these commands once every 10 minutes or so with an
+absolute cutoff at once every minute,"* and *"sacct … you can poll more
+frequently with this method with a cadence of once per minute."* So 10
+minutes is FASRC's recommendation, **1 minute is the hard floor**, and
+`sacct` is outside the 10-minute cadence but **still capped at once per
+minute** — not unlimited. Corrected in `etc/claude-code/CLAUDE.md`,
+`global/CLAUDE.md`, `global/skills/cannoncluster/{SKILL.md,
+references/gotchas.md}`, `README.md`, and
+`docs/managed-deployment-proposal.md`, each now attributing the rule to FASRC
+rather than stating it as this repo's own. `etc/claude-code/managed-settings.json`
+needed no change — the `while`/`until`/`for` loop denies violate a 1-minute
+floor just as they did a 10-minute one.
+
+Two things worth carrying forward:
+- **Attribute, don't assert.** Every one of the four sites stated a real
+  FASRC rule in this repo's own voice with no link, which is why none of them
+  could be checked against the source and all four drifted together.
+- **Accuracy can loosen a guardrail.** Replacing an absolute "10 minutes"
+  with "10-minute target, 1-minute floor" is more faithful but hands a model
+  a range, and models optimise toward floors. The wording in all four files
+  deliberately frames 10 minutes as what the agent *does* and 1 minute as a
+  violation threshold, never as a budget. Re-read that framing next cycle
+  rather than only re-checking the numbers.
+
+**Open, not closed here:** `sbatch` pacing and the 10,000-job cap landed at
+the user tier only. They are rate limits on shared scheduler state by the
+same mechanism as the polling rule that stays managed, so there is an
+argument for duplicating them into `etc/claude-code/CLAUDE.md` — especially
+now that "a job ID is not a running job" (whose real value was deterring
+resubmission of a job wrongly believed stuck) no longer sits there. Decided
+user-tier-only for now; revisit.

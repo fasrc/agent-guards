@@ -25,10 +25,22 @@
 
 ## FASSE access
 - **FASSE access**: `yes` if the groups above include `fasse_users`
-  and/or `vpn_fasse`, otherwise `no`. `~/.claude/CLAUDE.md`'s "Account
-  posture" section reads this field instead of re-running
-  `id -Gn $USER` every session — keep it accurate; update it (and
+  and/or `vpn_fasse`, otherwise `no`. Recorded here so sessions don't
+  re-run `id -Gn $USER` every time — keep it accurate; update it (and
   re-check `id -Gn $USER`) if this account's group memberships change.
+  The Level-3 separation rule itself is managed-tier content
+  (`/etc/claude-code/CLAUDE.md`), not something to restate here.
+
+## Managed tier
+- **Managed tier present**: `yes` if `/etc/claude-code/CLAUDE.md` exists
+  on the nodes this account uses, otherwise `no`. Check with
+  `ls /etc/claude-code/CLAUDE.md`. This matters because
+  `~/.claude/CLAUDE.md` deliberately carries **no** FASRC cluster policy
+  — it assumes the managed tier supplies it. If this reads `no`, policy
+  is simply absent from the session, and `~/.claude/CLAUDE.md` instructs
+  Claude to say so before doing cluster work. Re-check after any FASRC
+  announcement about agent configuration, and whenever working from a
+  node class this account hasn't used before.
 
 ## Defaults
 - **Default partition**: run `spart` to see partitions this account can
@@ -44,8 +56,8 @@
 - **Storage defaults**: using the primary lab group above, record this
   account's default paths — typically `/n/holylabs/<lab_group>/` for
   permanent outputs worth keeping, and `/n/netscratch/<lab_group>/` for
-  disposable scratch (90-day purge — see `~/.claude/CLAUDE.md`'s "How to
-  work on Cannon" section). Confirm both paths exist and are writable
+  disposable scratch (90-day purge — the no-`touch`-to-dodge-it rule is
+  managed-tier policy). Confirm both paths exist and are writable
   (`quota <PATH>`) before recording them. Also ask the lab/PI whether a
   paid storage tier has been purchased (Compute Storage, Lab Storage,
   Long-term Storage, Tape, or FASSE — see the `cannoncluster` skill's
