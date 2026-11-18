@@ -130,10 +130,9 @@ project it's working in.
   user they protect**, not just self-installed: `docs/managed-deployment-
   proposal.md` asks FASRC staff to deploy the `deny`/`ask` permission
   lists to `/etc/claude-code/managed-settings.json`, the one tier no
-  user/project/local settings file can override, and to activate several
-  keys (e.g. `allowManagedMcpServersOnly`) that are already set in
-  `global/settings.json` today but are inert until a managed layer
-  exists.
+  user/project/local settings file can override. The `env` telemetry
+  pins and the `deniedMcpServers` list are mirrored there too, so they
+  bind even if a user edits their own copy.
 - **Storage always lands on the correct, quota-aware tier** — permanent
   outputs to `/n/holylabs/<lab>/`, disposable work to
   `/n/netscratch/<lab>/` (with an explicit rule against `touch`-dodging
@@ -322,9 +321,15 @@ or still has an unresolved placeholder — not first-run only.
 Security-conservative defaults meant for every account: disables
 telemetry/error reporting/nonessential traffic, scrubs subprocess env
 vars, disables the ability to turn off the permission-approval gate
-(`disableBypassPermissionsMode: "disable"`), denies the
-`filesystem`/`shell`/`puppeteer` MCP servers outright, and restricts
-MCP usage to centrally managed servers only. Also holds the
+(`disableBypassPermissionsMode: "disable"`), and denies the
+`filesystem`/`shell`/`puppeteer` MCP servers outright — mirrored into
+`etc/claude-code/managed-settings.json`, since `deniedMcpServers`
+merges from every source, so the managed copy is enforcement a user
+can't remove. Users keep the ability to add their own MCP servers;
+this file does **not** restrict MCP usage to a centrally managed
+allowlist — `allowManagedMcpServersOnly` was removed rather than
+promoted, because it locks to a `managedMcpServers` list this repo
+never defined and would also disable the three denies above. Also holds the
 enforcement layer behind the CLAUDE.md prose rules that's the same for
 every unprivileged account, no placeholders:
 - **Allows**: reads *and edits* under `/n/holylabs/**` (broad by
@@ -587,9 +592,11 @@ own editable `settings.json`, the weakest possible place to enforce a
 credential-read or `rm -rf` denial; (2) the current "copy these files
 into your home directory" distribution mechanism has already let one
 observed account's deployed copy silently drift from the repo four
-separate times; (3) several keys already set in `global/settings.json`
-(e.g. `allowManagedMcpServersOnly`) are managed-only and are currently
-inert — they do nothing until a managed layer exists to read them.
+separate times; (3) managed-only keys do nothing until a managed layer
+exists to read them — `allowManagedMcpServersOnly` sat inert in
+`global/settings.json` until it was removed, once reading its actual
+effect showed that activating it would have blocked every MCP server
+cluster-wide.
 Explicitly scoped narrowly (just the `deny`/`ask` lists, optionally
 `disableBypassPermissionsMode` — but deliberately **not**
 `allowManagedPermissionRulesOnly`, which would void every user-tier

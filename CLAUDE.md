@@ -16,11 +16,11 @@ When editing here, the audience is a *future Claude Code session reading these f
 
 - `etc/claude-code/` — templates for the **managed (organization) tier**, mirroring the real path `/etc/claude-code/` on a Cannon/FASSE node. Deployed by FASRC staff via config management, not copied by a user:
   - `etc/claude-code/CLAUDE.md` — the FASRC cluster-policy floor. Loads before every user and project `CLAUDE.md` and **cannot be excluded** by `claudeMdExcludes`, so it is the only instruction file guaranteed to reach a user who has no `~/.claude/` at all — which is most of them. It must therefore be **complete and standalone**: account posture, FASSE separation, AUP/DUA obligations, shared-infrastructure rules, policy-verification links, permission semantics, and untrusted-content handling. It uses **no `@`-imports**, deliberately: whether an import inside a managed file resolves per-user is undocumented, and nothing here should depend on the answer.
-  - `etc/claude-code/managed-settings.json` — the enforced `deny`/`ask` arrays plus `permissions.disableBypassPermissionsMode`. This, not the managed `CLAUDE.md`, is the actual boundary; see "Managed CLAUDE.md is guidance, not enforcement" below.
+  - `etc/claude-code/managed-settings.json` — the enforced `deny`/`ask` arrays, `permissions.disableBypassPermissionsMode`, the `env` telemetry pins, and `deniedMcpServers`. This, not the managed `CLAUDE.md`, is the actual boundary; see "Managed CLAUDE.md is guidance, not enforcement" below. **Unlike the two `CLAUDE.md` files, this one deliberately duplicates the user tier** — see "Settings mirror, instructions don't" below.
 - `global/` — templates for **account-wide** configuration, meant to land in a user's `~/.claude/`:
   - `global/CLAUDE.md` — the account standard for `~/.claude/CLAUDE.md`, identical for every unprivileged FAS RC account. It deliberately carries **no FASRC cluster policy** — that is managed-tier content, and restating it here is the double-documentation failure this split exists to prevent. What lives here instead: the `account.md` import, the login-vs-compute hostname test, the `cannoncluster` skill trigger, job-launch mechanics, git branch→PR default, environment/shell hygiene, the two approval gates managed deliberately omits (package install, `git push` to main/force), the personal credential-helper rule, and workspace hygiene.
   - `global/account.md` — template for `~/.claude/account.md`, the per-account counterpart to `global/CLAUDE.md`. This is where the first-run discovery pass lives: placeholders like `whoami`/`groups`/`spart` output are meant to be resolved once per account and the results written back into the file, so later sessions read concrete facts (identity, FASSE status, default partition, storage paths) instead of re-deriving them every time. `global/CLAUDE.md` imports this file automatically; keep resolved values here, never in `global/CLAUDE.md` itself.
-  - `global/settings.json` — baseline Claude Code settings (telemetry disabled, MCP servers denied by default, `disableBypassPermissionsMode`), **plus the universal permission `allow`/`ask`/`deny` lists**: the `deny` set (`sudo`, root-only package managers, `env`-`printenv`-`set`, and reads of `.env`-`secrets/**`-`~/.ssh/**`-`~/.aws/**`-`~/.kube/**`-`~/.gnupg/**`-`~/.git-credentials`), the `ask` set mirroring `global/CLAUDE.md`'s Approval Gates (`rm -rf`/`chmod`/`chown`, any `curl`/`wget` invocation, `ssh`/`scp`/`rsync`/`rclone`, user-level package installs, `git push` to `main`/`master` or force-push), and the handful of `allow` entries safe for any account (`module --version`/`module avail *`, `WebFetch(docs.rc.fas.harvard.edu)`, `git diff *`/`git status`, and a broad `Read(//n/holylabs/**)` — Unix group permissions already gate what's actually readable per lab, so this only avoids a redundant confirmation prompt). No placeholders; identical for every unprivileged account, same as `global/CLAUDE.md`.
+  - `global/settings.json` — baseline Claude Code settings (telemetry disabled, the `filesystem`/`shell`/`puppeteer` MCP servers denied, `disableBypassPermissionsMode`), **plus the universal permission `allow`/`ask`/`deny` lists**: the `deny` set (`sudo`, root-only package managers, `env`-`printenv`-`set`, and reads of `.env`-`secrets/**`-`~/.ssh/**`-`~/.aws/**`-`~/.kube/**`-`~/.gnupg/**`-`~/.git-credentials`), the `ask` set — which mirrors the managed `CLAUDE.md`'s "Permissions" section (`rm -rf`/`chmod`/`chown`, any `curl`/`wget` invocation, `ssh`/`scp`/`rsync`/`rclone`) plus the two workflow-preference gates `global/CLAUDE.md` keeps (user-level package installs, `git push` to `main`/`master` or force-push) — and the handful of `allow` entries safe for any account (`module --version`/`module avail *`, `WebFetch(docs.rc.fas.harvard.edu)`, `git diff *`/`git status`, and a broad `Read(//n/holylabs/**)` — Unix group permissions already gate what's actually readable per lab, so this only avoids a redundant confirmation prompt). No placeholders; identical for every unprivileged account, same as `global/CLAUDE.md`.
   - `global/settings.local.json` — the per-account counterpart to `global/settings.json`, mirroring `global/account.md`'s role: holds only the permission entries that genuinely vary per account (currently `Read(//n/netscratch/<your_lab>/**)`). `<your_lab>` is resolved by the same discovery pass that fills in `account.md` (see `global/account.md`'s blockquote, which is its sole home — `global/CLAUDE.md` retains only a bootstrap line for the case where `~/.claude/account.md` doesn't exist yet and the `@`-import silently resolves to nothing) — a pure text substitution of the primary lab group, never a chance to add/remove other permission entries. Don't hand-fill it separately or treat it as literal.
   - `global/skills/cannoncluster/` — the maintained skill for Cannon/FASSE mechanics (SLURM, FASRC storage-tier and quota mechanics, module loading, environment setup per language, data transfer, FASRC docs/VPN/OOD links, git/GitHub setup, disconnect-resilient jobs, common gotchas). Deployed to `~/.claude/skills/cannoncluster/`. Unlike the `CLAUDE.md` files it is loaded **on demand**, gated by `SKILL.md`'s `description` frontmatter — so it is the right home for mechanics and reference material, and the wrong home for a rule that must fire regardless (see "The three-layer model" below). `references/` holds deeper per-topic docs, `scripts/` holds two standalone, dependency-free bash helpers (`check_quota.sh`, `tally_claude_users.sh`), `templates/` holds ready-to-edit `sbatch` job scripts.
 - `per-project/` — templates for a **single project's** own repo:
@@ -92,6 +92,28 @@ The dependency this creates is real and has one mitigation: `account.md`'s
 **Managed tier present** field. If it reads `no`, `global/CLAUDE.md` instructs
 Claude to say the policy tier is absent rather than proceeding as if it were
 loaded. Don't remove that safety valve while slimming anything.
+
+### Settings mirror, instructions don't
+
+"One rule, one tier" governs the `CLAUDE.md` files **only**. Do not carry it into
+the `settings.json` files. The rationale is context cost, and settings never enter
+context — duplication there is free at runtime, and Anthropic's merge semantics
+make it strictly safer: list keys "combine the entries from every source" and lock
+keys "apply the strictest value any source sets". A node that missed the config
+run still has the user-tier denies.
+
+So the settings invariant is **managed ⊆ user**: every entry in
+`etc/claude-code/managed-settings.json` also appears in `global/settings.json`,
+while the user tier additionally carries workflow-preference entries (package
+installs, the `git push` target) and the whole `allow` array. Check the subset
+relationship, never equality.
+
+**Read a managed-only key's full reference entry before activating it.** "Inert at
+the user tier" does not imply "correct once promoted". `allowManagedMcpServersOnly`
+is the worked example: it reads as a narrow MCP allowlist lock, but it locks to
+`managedMcpServers` — a key this repo never defined — and suppresses
+`deniedMcpServers` in every lower tier. Promoting it would have blocked all MCP
+cluster-wide and disabled the denies beside it. It was removed instead.
 
 ### Managed CLAUDE.md is guidance, not enforcement
 

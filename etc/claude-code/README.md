@@ -93,11 +93,34 @@ prerequisites apply here, now covering two files instead of one.
 ## What's intentionally not here
 
 Everything else in `global/` — the skill, `account.md`,
-`settings.local.json`, the `allow` array, `theme`, `env`, `deniedMcpServers`,
-and the `hooks` key with its `global/hooks/` scripts — stays at the user
-tier, for the reasons already given in the proposal's "Explicitly out of
-scope" table. This directory doesn't restate that reasoning; it only adds
-the `CLAUDE.md` half the proposal left out.
+`settings.local.json`, the `allow` array, `theme`, `sandbox`, and the `hooks`
+key with its `global/hooks/` scripts — stays at the user tier, for the reasons
+already given in the proposal's "Explicitly out of scope" table. This directory
+doesn't restate that reasoning; it only adds the `CLAUDE.md` half the proposal
+left out.
+
+**`env` and `deniedMcpServers` moved from that list into `managed-settings.json`.**
+Both are site policy rather than preference, and both work at this tier: `env`
+merges per variable across admin sources, and `deniedMcpServers` merges from
+every source, so the managed copy is enforcement a user can't edit away. They
+are **mirrored**, not moved — the user-tier copies stay in `global/settings.json`.
+
+**Why settings are mirrored when the two `CLAUDE.md` files are not.** The
+`CLAUDE.md` split exists because both files load into context every turn, so a
+duplicated rule is a per-turn tax on every user. Settings files never enter
+context: duplication is free at runtime, and Anthropic's merge semantics make it
+strictly safer — list keys "combine the entries from every source" and lock keys
+"apply the strictest value any source sets". A node that misses the deploy still
+has the user-tier denies. The invariant to hold here is **managed ⊆ user**, not
+"one rule, one tier".
+
+**`allowManagedMcpServersOnly` is deliberately absent, and was removed from
+`global/settings.json` rather than promoted here.** Its name suggests it locks
+MCP to the `allowedMcpServers` list; it does not. It locks to `managedMcpServers`
+— a different key this repo has never defined — and it makes Claude Code ignore
+`deniedMcpServers` in user, project, and local settings. Setting it here with no
+`managedMcpServers` list would leave no MCP servers available to anyone on Cannon
+or FASSE, while disabling the three denies it was meant to reinforce.
 
 `hooks` is worth one line here anyway, because it's the one entry whose
 absence looks like an oversight rather than a decision: a `PreToolUse` hook
