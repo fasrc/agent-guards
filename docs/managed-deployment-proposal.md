@@ -89,11 +89,22 @@ silently, each time leaving the user running stale rules while believing otherwi
 central file has no drift mode.
 
 **3. Some of what we've written only functions when managed.** While preparing this
-proposal we found that `global/settings.json` sets `allowManagedMcpServersOnly: true` —
+proposal we found that `global/settings.json` set `allowManagedMcpServersOnly: true` —
 which is a **managed-only key**. Per the documentation, Claude Code "reads the following
 keys only from a managed source; placing them in user or project settings files has no
-effect." So that line is currently inert, and there is no way for us to make it work from
-where we are. Several adjacent controls are in the same category:
+effect." So that line was inert, and there was no way to make it work from the user tier.
+
+**That key has since been removed rather than promoted**, after reading what it actually
+does: it locks MCP usage to the `managedMcpServers` list — a *different* key this
+repository has never set — and it makes Claude Code ignore `deniedMcpServers` in user,
+project, and local settings. Enabling it with no `managedMcpServers` defined would have
+left **no MCP servers available to anyone on the cluster**, while simultaneously
+disabling the three denies it was sitting next to. The MCP posture we actually want is
+narrower: `deniedMcpServers` (`filesystem`/`shell`/`puppeteer`) is now mirrored into
+`managed-settings.json`, where it binds and merges from every source, and users keep the
+ability to add their own servers. Treat this as the worked example of why a managed-only
+key should be *understood* before it is activated, not merely relocated. Several adjacent
+controls are in the same category:
 `allowManagedPermissionRulesOnly`, `allowManagedHooksOnly`,
 `sandbox.filesystem.allowManagedReadPathsOnly`,
 `sandbox.network.allowManagedDomainsOnly`. A site that wants any of these has to deploy
@@ -132,7 +143,7 @@ or listed here. Nothing is unaccounted for.
 | **`global/account.md`**, **`global/settings.local.json`** | Per-account by construction — identity, group, default partition, lab storage paths. Meaningless at machine scope. |
 | **`theme`** | User preference. Managing it would be intrusive for no benefit. |
 | **`env`** (telemetry/traffic keys), **`deniedMcpServers`** | Defensible as site policy and we'd accept them being included, but they work fine at user tier, so we're not asking. `deniedMcpServers` in particular "still merges from all sources." |
-| **`allowedMcpServers`** | Empty (`[]`) in our file today. It's the list that `allowManagedMcpServersOnly` locks, so if you enable that lock you'd want to set this deliberately at the same time rather than inherit our empty value. Raised so the pair isn't split by accident; not something we're asking you to adopt as written. |
+| **`allowedMcpServers`** | Still empty (`[]`) in our file. **Open question we'd like your read on**: the documented default is "unset, so every MCP server is available," but the docs never say what an explicit empty array does. If `[]` reads as "allowlist of nothing," our own user-tier file already blocks every MCP server, which is not the posture we intend and would make `deniedMcpServers` redundant. We've left it as-is rather than change behaviour on a guess. Not something we're asking you to adopt as written. |
 | **`$schema`** | Structural. Present in all four settings files so editors and CI validate what the schema can validate. |
 | **`global/skills/cannoncluster/`** | A skill, not settings. Loaded from the user's own `~/.claude/skills/`; no managed equivalent is being requested. |
 | **FASSE** | A separate environment and a separate decision. We are not proposing that acceptance here implies anything for FASSE. |
@@ -202,7 +213,7 @@ These are prerequisites we're volunteering, not conditions you should have to im
    So any key placed or spelled wrongly at the top level is silently inert and passes
    every automated check we had planned. That matters disproportionately here because
    several keys we care about fail exactly that way rather than erroring —
-   `allowManagedMcpServersOnly` is already documented below as inert at user tier, and
+   `allowManagedMcpServersOnly` sat inert at user tier until we removed it, and
    #69 was the same shape. All four settings files now carry a `$schema` line so editors
    and CI catch what the schema *can* catch; the top-level allowlist covers the rest.
 2. **Tagged releases and a CHANGELOG.** You need to be able to say which version is

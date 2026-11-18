@@ -73,11 +73,13 @@ is itself a finding.*
 
 **Files**: [`etc/claude-code/CLAUDE.md`](../etc/claude-code/CLAUDE.md),
 [`etc/claude-code/managed-settings.json`](../etc/claude-code/managed-settings.json),
-[`docs/managed-deployment-proposal.md`](managed-deployment-proposal.md); the
-managed-only keys in `global/settings.json` that stay inert until a managed
-tier exists (`allowManagedMcpServersOnly`, `allowManagedPermissionRulesOnly`,
+[`docs/managed-deployment-proposal.md`](managed-deployment-proposal.md). The
+managed-only keys that would be inert if they appeared in `global/settings.json`
+(`allowManagedMcpServersOnly`, `allowManagedPermissionRulesOnly`,
 `allowManagedHooksOnly`, `sandbox.filesystem.allowManagedReadPathsOnly`,
-`sandbox.network.allowManagedDomainsOnly`).
+`sandbox.network.allowManagedDomainsOnly`) — none should be there now;
+`allowManagedMcpServersOnly` was removed rather than promoted, and the others
+have never been set.
 
 **External references**: `https://code.claude.com/docs/en/managed-settings`
 (managed-only key list, `managedSourcesBehavior`),
@@ -191,8 +193,15 @@ root `CLAUDE.md`:
   ```
   Pair this with the managed-only keys noted above: a key can be both
   correctly *placed* and still inert because it only functions at a tier
-  this file isn't deployed to (`allowManagedMcpServersOnly` is the standing
-  example). Placement and tier are separate failure modes; check both.
+  this file isn't deployed to. Placement and tier are separate failure modes;
+  check both. **And a third: whether the key does what its name suggests.**
+  `allowManagedMcpServersOnly` is the standing example — it was inert in
+  `global/settings.json`, and the obvious fix (promote it to managed) would
+  have locked MCP to a `managedMcpServers` list this repo never defined,
+  blocking every MCP server cluster-wide *and* disabling the user-tier
+  `deniedMcpServers` entries sitting beside it. It was removed instead. Read
+  a managed-only key's full reference entry before activating it; "inert"
+  is not the same as "would be correct if active".
 - **Account sub-layer** (`account.md` / `settings.local.json`): every
   placeholder is a genuinely per-account fact, not a universal default that
   snuck in (or vice versa); re-run the actual discovery commands (`whoami`,
@@ -207,9 +216,25 @@ root `CLAUDE.md`:
 - For `settings.json`, don't diff the whole file (Claude Code itself writes
   extra top-level keys like `enabledPlugins`/`effortLevel` that legitimately
   vary). Extract just the governance-relevant subtree from both files first:
-  `jq '{env,permissions,hooks,sandbox,deniedMcpServers,allowManagedMcpServersOnly}'`
+  `jq '{env,permissions,hooks,sandbox,allowedMcpServers,deniedMcpServers}'`
   applied to the deployed file and the template, then diff the two extracted
   blobs.
+- **Managed/user settings are mirrors, not exclusive tiers.** Unlike the two
+  `CLAUDE.md` files, settings never enter context, so duplication costs nothing
+  at runtime and buys defence-in-depth on a node that missed the deploy. Assert
+  the *subset* relationship rather than equality: managed `deny` ⊆ user `deny`,
+  managed `ask` ⊆ user `ask`, and managed `env`/`deniedMcpServers` ⊆ their user
+  counterparts. A managed entry absent from the user tier is the finding.
+  ```bash
+  python3 -c "
+  import json
+  m=json.load(open('etc/claude-code/managed-settings.json'))
+  g=json.load(open('global/settings.json'))
+  for k in ('deny','ask'):
+      extra=set(m['permissions'].get(k,[]))-set(g['permissions'].get(k,[]))
+      print(k, '->', sorted(extra) or 'managed is a subset of user: OK')
+  "
+  ```
 - `diff -r ~/.claude/skills/cannoncluster/ global/skills/cannoncluster/` — no
   placeholders live here, so any diff at all is drift.
 - `diff ~/.claude/hooks/<name>.sh global/hooks/<name>.sh` for each hook —
@@ -282,6 +307,52 @@ signal.
 <!-- Append dated entries below, newest first. Format: `### YYYY-MM-DD` then
 a short dispositioned list (keep / tighten / loosen / escalate) per scope
 touched. -->
+
+### 2026-11-18 (second entry — settings tiers)
+
+Trigger: request to apply the managed/user `CLAUDE.md` split to the settings
+files too. Scope 1 and scope 2.
+
+**The request was partly declined, with reasons.** Measured first: the `deny`
+arrays are *identical* (69/69) and the `ask` arrays are already correctly split
+(managed 32 is an exact subset of user 48; the 16 extras are package installs and
+the `git push` target). So the split already existed. The duplicated `deny` was
+left in place deliberately — the "one rule, one tier" rationale is **context
+cost**, and settings never enter context. Duplication is free at runtime and
+strictly safer given list-merge semantics. Codified as a new convention in root
+`CLAUDE.md`: *settings mirror, instructions don't*, with **managed ⊆ user** as
+the invariant to check instead of equality. A runnable subset check is now in
+scope 2's drift-detection list.
+
+**A worse defect than the one originally flagged.** `global/settings.json` set
+`allowManagedMcpServersOnly: true`, long documented here as a known-inert
+managed-only key awaiting a managed tier. The obvious move — promote it — would
+have been wrong. Per its reference entry it locks MCP to the **`managedMcpServers`**
+list, a *different* key this repo has never defined, and it makes Claude Code
+**ignore `deniedMcpServers` in user, project, and local settings**. Activating it
+would have left no MCP servers available on Cannon or FASSE while simultaneously
+disabling the three denies it sat beside. Removed rather than promoted.
+`deniedMcpServers` and the `env` telemetry pins were mirrored into managed
+instead, both of which genuinely work at that tier.
+
+**Third failure mode added to the key-placement check**: beyond *is it placed
+right* and *is it at a tier that reads it*, ask **does it do what its name
+suggests**. Read a managed-only key's full reference entry before activating it.
+
+**Open, flagged to the deployer, not resolved here**: `global/settings.json` still
+sets `"allowedMcpServers": []`. The documented default is "unset, so every MCP
+server is available," and the docs never say what an explicit empty array does. If
+`[]` reads as "allowlist of nothing," the user-tier file already blocks every MCP
+server — which contradicts the posture chosen this round and would make
+`deniedMcpServers` redundant. Left unchanged rather than altered on a guess;
+recorded as an open question in the proposal.
+
+**Also open, from the same research**: `ask` rules are denied in non-interactive
+runs and **no permission mode overrides them, including `bypassPermissions`**.
+Combined with managed settings being unoverridable, every entry in managed `ask`
+is permanently un-automatable cluster-wide. Re-scoping that array is its own
+cycle. Related: `--bare` skips CLAUDE.md entirely (so the managed policy file is
+not delivered to scripted runs) and is slated to become the default for `-p`.
 
 ### 2026-11-18
 
