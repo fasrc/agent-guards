@@ -396,15 +396,27 @@ wildcard, in both tiers, plus a `sandbox.filesystem.allowRead` carve-out for
 permission layer. Residual: a private key with a non-standard name and no
 `.pem`/`.key` extension is readable.
 
-**`.secrets/**` gap found and closed — _tighten_.** `~/.secrets/local.env` —
-the path this repo's own documented PAT workflow uses — matched **none** of
-`//**/.env` (needs a file named exactly `.env`), `//**/*secret*` (matches a
-trailing segment; the segment is `local.env`), or `//**/secrets/**` (matches a
-directory named `secrets`, not `.secrets`). The dotted form got *less*
-protection than the undotted one. Added to both tiers. Surfaced by a reviewer
-question about where users should store PATs, not by this checklist — worth
-noting, since glob-coverage gaps are exactly what an automated check could
-find and a reading pass cannot.
+**`.secrets/**` gap found and closed — _tighten_.** A file such as
+`~/.secrets/local.env` matched **none** of `//**/.env` (needs a file named
+exactly `.env`), `//**/*secret*` (matches a trailing path segment; the segment
+is `local.env`), or `//**/secrets/**` (matches a directory named `secrets`, not
+`.secrets`). The dotted form — the more natural choice for a dotfile directory
+— got *less* protection than the undotted one. Added to both tiers.
+
+**Correction, same cycle:** the first version of this entry justified the
+addition by claiming `~/.secrets/local.env` is "the path this repo's own
+documented PAT workflow uses". It is not. The documented store is
+`~/.gh-pat-store/local.env`
+(`global/skills/cannoncluster/references/claude-code-github-pat-setup.md`), and
+it is named that way *deliberately* so that the narrowly-carved
+`Bash(grep * ~/.gh-pat-store/*)` allow can survive the `Read(//**/*secret*)`
+deny. The glob gap is real and the entries stay; the stated reason for them was
+wrong. **That is a third instance of the same defect this entry is otherwise
+about** — writing a justification from recollection instead of from the file —
+and it was caught by a reviewer, not by the author or this checklist. It
+strengthens rather than weakens the case for making "every `deny` entry names
+its source" a mechanical CI assertion: the source map would have had to point
+at a real file, and this one didn't exist.
 
 **Slurm poll-cadence globs removed from managed — _loosen_, dispositioned.**
 The 15 `while`/`until`/`for` entries caught the literal loop form and nothing
