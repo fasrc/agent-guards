@@ -91,6 +91,25 @@ values); plus every `docs.rc.fas.harvard.edu` policy page cited inline in
 harness itself — don't invent a URL for it.
 
 **Checklist**:
+- **Run this first: _does FASRC restrict this for a human user?_** For every
+  entry in `managed-settings.json`, name the page that restricts the behaviour
+  for an ordinary unprivileged account. If there isn't one, the entry is this
+  repo inventing policy FASRC doesn't have — made unoverridable and (for `ask`)
+  un-automatable cluster-wide. Two entries failed this in the 2026-11-19 cycle,
+  both written from memory in the same sitting that produced the rule against
+  doing so, so treat it as a *verification* step with sources in hand, not a
+  recollection step. Exactly one entry is allowed to have no page behind it —
+  `Bash(nmap *)`, labelled administrator judgement in `etc/claude-code/README.md`.
+  Any second such entry is a finding.
+- **No `ask` array in `managed-settings.json`.** Its absence is load-bearing,
+  not an omission: `ask` beats every permission mode including
+  `bypassPermissions`, `-p` denies anything that would prompt, and managed is
+  unoverridable — so any entry there is permanently un-automatable cluster-wide.
+  A re-added `ask` key is a finding regardless of what's in it.
+- **`managed-settings.d/` holds no `*.json` fragment**, or if it does, that
+  fragment's entries pass the same source test and *add* only (a drop-in cannot
+  relax a base rule). Check both files parse — a malformed one stops Claude Code
+  starting fleet-wide.
 - **Standalone test.** Read `etc/claude-code/CLAUDE.md` *alone* and ask whether
   an agent with no `~/.claude/` at all would behave acceptably — on Cannon and
   on FASSE. That is the real deployment condition for most users, and it is the
@@ -120,6 +139,17 @@ harness itself — don't invent a URL for it.
 expected, no placeholders to account for. If it isn't deployed, that is the
 finding: `global/CLAUDE.md` assumes it and no longer carries policy itself.
 Also diff the proposal's quoted arrays against the live JSON.
+
+Two failure modes that a diff cannot see, both fleet-wide, both to check on
+the node itself:
+- **`ls -l /etc/claude-code/managed-settings.json` must show `-rw-r--r-- root
+  root`.** A file the OS won't let a user read **fails open, silently** —
+  "every session starts without that source's policies." The policy looks
+  deployed and is not in force. This is the most dangerous way to get the
+  deployment wrong.
+- **`/status` must name the source** — `Enterprise managed settings (file)`,
+  or `(file + drop-ins)` where a fragment exists. `claude doctor` names the
+  source and key when a managed value isn't the one in force.
 
 ---
 
@@ -307,6 +337,130 @@ signal.
 <!-- Append dated entries below, newest first. Format: `### YYYY-MM-DD` then
 a short dispositioned list (keep / tighten / loosen / escalate) per scope
 touched. -->
+
+### 2026-11-19 (managed tier re-scoped around cluster facts)
+
+Trigger: design a managed `managed-settings.json` that is non-blocking for
+agentic workflows while still carrying cluster policy. Scopes 1 and 2.
+
+**New standing test for scope 1, and it should be run before any other item
+there: _does FASRC restrict this for a human user?_** If an ordinary
+unprivileged account may do something freely, an agent may too — and a managed
+rule forbidding it is this repo inventing policy FASRC does not have, made
+unoverridable and un-automatable cluster-wide. This replaces the weaker "facts
+vs. mechanics" framing because it is checkable against a document rather than
+against judgement.
+
+**It caught two defects in this cycle's own first draft**, both asserted from
+memory with no source, both by the author of the rule that forbids exactly
+that:
+- An `AUP` grouping denying `nc`/`nmap`/`telnet`/`ftp`/`sshpass`.
+  `kb/acceptable-use` does not mention scanning, probing, penetration testing,
+  credential tools, or network services **at all**. The `ftp` entry alone would
+  have made anonymous FTP to NCBI — routine bioinformatics on Cannon —
+  impossible cluster-wide.
+- `Bash(touch *holyscratch*)`. `holyscratch` appears nowhere in this repo and
+  `/n/holyscratch01` does not exist on the node. Invented from recollection of
+  older FASRC scratch naming.
+
+Both removed. **The finding is the pattern, not the two entries**: "don't state
+FASRC policy from memory" has now failed twice in a row at the point of
+*writing new rules*, not of repeating old ones. Scope 1 gains a check that
+every `deny` entry names its source, intended as a CI assertion against an
+explicit source map rather than a reviewer's attention.
+
+**Managed `ask` emptied entirely — _loosen_, and the headline change.** Research
+from the previous entry established that `ask` beats every permission mode
+including `bypassPermissions`, and that `-p` denies anything needing approval.
+Composed with managed being unoverridable: every entry in managed `ask` was a
+capability no scripted agent on Cannon or FASSE could ever use. The array held
+32 entries including `curl`, `wget`, `rsync`, and `apptainer exec`. The key is
+now absent. Everything in it moved to the user tier, where the affected person
+can lift it. Reinforcing fact: `--bare` skips CLAUDE.md, so for scripted runs
+`managed-settings.json` is the *only* policy carrier that arrives.
+
+**Managed `deny` re-grounded on three sources** — privileges the account lacks;
+`kb/ai-agents`' DUA clause (the one published rule that restricts an agent more
+than a human, and so the only basis for credential denies at machine scope);
+and one explicitly-labelled administrator-judgement entry, `Bash(nmap *)`,
+retained at the deploying admin's direction with no citable page.
+
+**`~/.ssh` blanket deny removed — _loosen_, correctly.**
+`kb/ssh-to-a-compute-node` makes SSH to one's own running job a sanctioned
+monitoring workflow and requires a keypair plus an `authorized_keys` entry, so
+an agent helping with that setup must be able to see whether they exist.
+`Read(//**/.ssh/**)` blocked all of it, and `Read(//**/id_rsa*)` blocked
+`id_rsa.pub` through its trailing `*`. Now private-key names without the
+wildcard, in both tiers, plus a `sandbox.filesystem.allowRead` carve-out for
+`authorized_keys`/`config`/`known_hosts` so the OS-level layer agrees with the
+permission layer. Residual: a private key with a non-standard name and no
+`.pem`/`.key` extension is readable.
+
+**`.secrets/**` gap found and closed — _tighten_.** `~/.secrets/local.env` —
+the path this repo's own documented PAT workflow uses — matched **none** of
+`//**/.env` (needs a file named exactly `.env`), `//**/*secret*` (matches a
+trailing segment; the segment is `local.env`), or `//**/secrets/**` (matches a
+directory named `secrets`, not `.secrets`). The dotted form got *less*
+protection than the undotted one. Added to both tiers. Surfaced by a reviewer
+question about where users should store PATs, not by this checklist — worth
+noting, since glob-coverage gaps are exactly what an automated check could
+find and a reading pass cannot.
+
+**Slurm poll-cadence globs removed from managed — _loosen_, dispositioned.**
+The 15 `while`/`until`/`for` entries caught the literal loop form and nothing
+else (`watch squeue`, sleep-separated calls, wrapper scripts, repetition across
+turns). Counting call frequency needs state no glob has. `etc/claude-code/CLAUDE.md`'s
+cadence section is now the sole carrier; the named successor is a root-owned
+`/etc/claude-code/hooks/`. **User-tier copies retained** — no cost there and
+not cluster-wide blocking. Do not read the managed absence as an oversight next
+cycle.
+
+**`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` removed from _both_ `env` blocks.** It
+appears in neither `code.claude.com/docs/en/settings-reference` nor
+`.../env-vars`. Shipping an undocumented key that alters subprocess
+environments, cluster-wide, on a system where every action is a subprocess and
+automation passes credentials through the environment, is not defensible. Its
+presence was itself a small instance of the same pattern as the two defects
+above: adopted because it sounded protective, never checked. Removed from the
+user tier as well, not just managed — leaving it there would have contradicted
+the automation pattern this same cycle documents (export a variable in the job
+script, let the shell expand it) by silently defeating the mechanism it relies
+on.
+
+**Also corrected**: `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` does more than
+the settings reference's summary implies — per the env-vars page it disables
+auto-updates, telemetry, error reporting, `/feedback`, release notes, PR badge
+checks, and feature-flag fetching, **which makes Remote Control unavailable**.
+It therefore subsumes `DISABLE_TELEMETRY`/`DISABLE_ERROR_REPORTING`. Kept all
+three for explicitness; flagged for the deployer to decide.
+
+**`kubectl`/`terraform`/`cdk` removed from both tiers** — not FASRC
+infrastructure, inherited from a generic devops config.
+
+**New structure**: `etc/claude-code/managed-settings.d/`, for the one axis where
+Cannon and FASSE genuinely differ. Verified merge semantics: base merges first,
+then `*.json` alphabetically; lists "combine, with duplicates removed"; base and
+drop-ins are a single managed source, so `managedSourcesBehavior` is irrelevant.
+A fragment can therefore only *add* restrictions. **Ships with no fragment** —
+the FASSE slot is deliberately unfilled pending FASRC data governance, because
+drafting Level-3 egress rules from memory is the defect this entry already
+records twice.
+
+**Two fleet-wide deployment facts added to scope 1's drift detection**, both
+verified and neither previously recorded: a managed file the OS won't let a user
+read **fails open, in silence** ("every session starts without that source's
+policies"), so `0600` is the most dangerous way to get this wrong because the
+policy looks deployed; and a **malformed** base or drop-in file stops Claude
+Code from starting, "even when another admin source delivers a valid policy."
+The second converts the CI-validation commitment in the proposal from good
+practice into an outage guard. Verify with `/status`, which reports `(file)`,
+`(drop-ins)`, or `(file + drop-ins)`.
+
+**Open, flagged to the deployer**: whether managed `DISABLE_TELEMETRY=1`
+suppresses FASRC's *own* OpenTelemetry export (the monitoring page and the
+settings reference disagree, and managed `env` can't be unset by a user —
+getting it wrong pins the fleet blind); whether auto-updates-off is wanted;
+`nmap`'s basis; and the two standing tests (`--bare` and `allowedMcpServers: []`).
 
 ### 2026-11-18 (second entry — settings tiers)
 

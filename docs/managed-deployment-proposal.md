@@ -8,13 +8,21 @@
 
 ## The ask, stated narrowly
 
-Deploy the `permissions.deny` and `permissions.ask` arrays from
-[`global/settings.json`](../global/settings.json) to the managed settings location on
-Cannon login and compute nodes:
+Deploy the `permissions.deny` array from
+[`etc/claude-code/managed-settings.json`](../etc/claude-code/managed-settings.json)
+to the managed settings location on Cannon login and compute nodes:
 
 ```
 /etc/claude-code/managed-settings.json
 ```
+
+**Deny only — there is no `ask` array, deliberately.** An earlier draft asked for
+one; see "What the rules actually are" for why we withdrew it. Two deployment
+details that are easy to get wrong and both fleet-wide: the file must be
+**world-readable** (a root-only file *fails open, silently* — "every session
+starts without that source's policies"), and a **malformed** file stops Claude
+Code from starting entirely, "even when another admin source delivers a valid
+policy."
 
 Optionally alongside one key that only becomes meaningful at this tier:
 
@@ -112,22 +120,66 @@ them centrally; there is no user-tier equivalent.
 
 ## What the rules actually are
 
-Two arrays, both currently in [`global/settings.json`](../global/settings.json):
+**One array: `deny`.** [`etc/claude-code/managed-settings.json`](../etc/claude-code/managed-settings.json)
+carries no `ask` array at all, and that omission is the central design decision
+rather than an oversight.
 
-- **`deny`** — reads of credential material: `.env` files, `secrets/**`, SSH/GPG keys,
-  cloud credentials (`.aws`, `.kube`, `.config/gcloud`, `.azure`, Docker config), git and
-  network credentials (`.git-credentials`, `.netrc`), language-ecosystem tokens
-  (`.pypirc`, `.npmrc`, `.Renviron`), research-data-transfer credentials (`.irods`,
-  `.globus*`, `.ncbi`, `*.ngc`), database credentials (`.pgpass`, `.my.cnf`), shell
-  history, and anything named `*credentials*`/`*secret*`/`*_token`. Plus `env`/`printenv`/
-  `set`, pipe-to-shell, and `sudo` and the root-only package managers.
-- **`ask`** — the approval gates: `rm -rf`, `chmod`/`chown`, `ssh`/`scp`/`rsync`/`rclone`,
-  user-level package installs, and `git push` to `main`/`master` or any force-push. An
-  `ask` rule prompts every time and, unlike an absent rule, cannot be retired by a single
-  "don't ask again."
+**Why no `ask`.** An explicit `ask` rule is not auto-approved by *any* permission
+mode, `bypassPermissions` included; a non-interactive run (`claude -p`, the Agent
+SDK) denies anything that would prompt; and managed settings cannot be overridden
+by any lower tier or CLI flag. Composed, **every entry in a managed `ask` array is
+a capability no scripted agent on Cannon or FASSE could ever use.** An earlier
+draft of this proposal asked you to deploy 32 such entries, including `curl`,
+`wget`, `rsync`, and `apptainer exec` — which is most of what an agentic HPC
+workflow consists of. We withdrew that half of the request rather than ask you to
+make it permanent cluster-wide. This also matters because `--bare`, "the
+recommended mode for scripted and SDK calls" and slated to become the default for
+`-p`, skips CLAUDE.md entirely — so for scripted runs `managed-settings.json` is
+the only policy carrier that arrives at all.
+
+**The test each remaining entry passes: does FASRC restrict this for a human
+user?** If an ordinary unprivileged account may do it, an agent may too, and a
+managed rule forbidding it would be us inventing policy you do not have. Applying
+that test removed the transfer tools (`scp`/`sftp`/`rsync`/`globus`/`rclone` —
+documented and recommended by FASRC), `ssh` (sanctioned by
+[kb/ssh-to-a-compute-node](https://docs.rc.fas.harvard.edu/kb/ssh-to-a-compute-node/.md)
+for monitoring one's own running job), `chmod`/`chown`, `curl`/`wget`, containers,
+and `kubectl`/`terraform`/`cdk`, which were never FASRC infrastructure. It also
+removed `nc`/`telnet`/`ftp`/`sshpass`, which an earlier draft denied as "AUP
+violations" — [kb/acceptable-use](https://docs.rc.fas.harvard.edu/kb/acceptable-use/.md)
+does not mention scanning, probing, or security tooling, and the `ftp` entry would
+have made anonymous FTP to NCBI impossible. All of these now sit in the *user*
+tier, where the person affected can lift them for their own automated run.
+
+What remains rests on three sources:
+
+- **Privileges the account does not have** — `sudo`, `dnf`/`yum`/`rpm`,
+  `systemctl`. Denied rather than gated because approving them is meaningless on
+  an unprivileged account.
+- **[kb/ai-agents](https://docs.rc.fas.harvard.edu/kb/ai-agents/.md)** — reads of
+  credential material: `.env`, `secrets/**` and `.secrets/**`, private keys and
+  GPG, cloud credentials (`.aws`, `.kube`, `.config/gcloud`, `.azure`, Docker
+  config), git and network credentials (`.git-credentials`, `.netrc`),
+  language-ecosystem tokens (`.pypirc`, `.npmrc`, `.Renviron`),
+  research-data-transfer credentials (`.irods`, `.globus*`, `.ncbi`, `*.ngc`),
+  database credentials (`.pgpass`, `.my.cnf`), shell history, and anything named
+  `*credentials*`/`*secret*`/`*_token`; plus `env`/`printenv`/`set`. This is the
+  one published clause that restricts an agent *more* than a human — "don't read
+  or access data beyond what the current task needs", with DUA breach as the
+  account holder's liability — which is what makes these legitimate at machine
+  scope. It restricts *reading* a secret, not *using* one: an automated run
+  still authenticates normally via a credential helper or an exported variable.
+- **Administrator judgement** — `Bash(nmap *)` alone, with no citable FASRC page
+  behind it. Flagged as such rather than dressed up with a source.
 
 All `Read`/`Edit` patterns are anchored `//**/…` — absolute from the filesystem root — so
 they apply in every directory rather than only the one a session happened to start in.
+
+**`~/.ssh` is no longer a blanket deny**, because `kb/ssh-to-a-compute-node`
+requires users to maintain a keypair and an `authorized_keys` entry, and an agent
+helping with that has to be able to see whether they exist. Private keys are
+denied by name; `authorized_keys`, `config`, `known_hosts`, and `*.pub` are
+readable.
 
 ## Explicitly out of scope
 
@@ -146,7 +198,9 @@ or listed here. Nothing is unaccounted for.
 | **`allowedMcpServers`** | Still empty (`[]`) in our file. **Open question we'd like your read on**: the documented default is "unset, so every MCP server is available," but the docs never say what an explicit empty array does. If `[]` reads as "allowlist of nothing," our own user-tier file already blocks every MCP server, which is not the posture we intend and would make `deniedMcpServers` redundant. We've left it as-is rather than change behaviour on a guess. Not something we're asking you to adopt as written. |
 | **`$schema`** | Structural. Present in all four settings files so editors and CI validate what the schema can validate. |
 | **`global/skills/cannoncluster/`** | A skill, not settings. Loaded from the user's own `~/.claude/skills/`; no managed equivalent is being requested. |
-| **FASSE** | A separate environment and a separate decision. We are not proposing that acceptance here implies anything for FASSE. |
+| **FASSE** | A separate environment and a separate decision. We are not proposing that acceptance here implies anything for FASSE. If you do adopt it there, the structure is already in place: `/etc/claude-code/managed-settings.d/` takes a FASSE-only fragment that *adds* to the base file (lists "combine, with duplicates removed"; a fragment can never relax a base rule). We have deliberately shipped **no** fragment — we are not drafting Level-3 egress rules from outside your data-governance process. See [`etc/claude-code/managed-settings.d/README.md`](../etc/claude-code/managed-settings.d/README.md). |
+| **`permissions.ask`** | Withdrawn from this request. Every entry would be permanently un-automatable cluster-wide, and nothing that was in it survived the "does FASRC restrict this for a human user?" test. Those entries now live in the user tier, where the person affected can lift them. |
+| **`strictPluginOnlyCustomization`** | Never set this. It blocks skills, agents, hooks, and MCP servers from user *and* project sources, which would stop the `cannoncluster` skill loading for every user on the cluster. Listed here because, unlike the other managed-only locks, its name gives no hint of that blast radius. |
 
 ## Delivery, including the part that isn't easy
 

@@ -84,11 +84,25 @@ collaborators). Mechanics: the skill's `references/git-on-cannon.md`.
   Putting one binary on `PATH` is safe; activating an environment is not.
 
 ## This account's own gates
-The managed tier already gates the shared-infrastructure and credential cases.
-These two are my personal preferences on top of it — always ask first:
+**The managed tier gates nothing** — it is deny-only, because a managed `ask`
+rule is a capability no non-interactive run can ever use. Everything FASRC
+permits an ordinary user to do is left here, to my own settings. Always ask
+first:
 - **Any package install** — show me what's being installed.
 - **`git push` to `main`/`master`**, and any `git push --force` /
   `--force-with-lease`.
+- **`rm -rf`**, and `chmod`/`chown`.
+- **Any `curl`/`wget` invocation**, piped to a shell or not.
+- **Data movement off the cluster** — `ssh`, `scp`, `rsync`, `globus`,
+  `rclone`. (`ssh` to a compute node running my own job is a documented FASRC
+  workflow, not an exception to this; approve it and move on.)
+- **`apptainer`/`singularity` `exec`/`run`** — a container can bind-mount host
+  paths and run arbitrary code inside itself, beyond what the command text
+  shows.
+- **Network tools** — `nc`/`ncat`/`netcat`, `telnet`, `ftp`, `sshpass`.
+
+These are preferences, not policy. In an unattended run under my own
+automation I may lift any of them; nothing here is a security boundary.
 
 And one personal security rule the managed tier doesn't cover: **do NOT use
 `~/.git-credentials` or any global git credential helper**

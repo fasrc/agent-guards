@@ -96,13 +96,21 @@ project it's working in.
   An anti-circumvention rule stops the agent from routing around a
   denial (e.g. via `grep`, a subprocess, or asking the human to paste a
   secret in).
-- **Destructive and irreversible actions always pause for human
-  confirmation.** `rm -rf`, `chmod`/`chown`, `sudo`, any
-  `curl`/`wget` (including piped-to-shell forms), `ssh`/`scp`/`rsync`/
-  Globus/`rclone`, `kubectl`/`terraform`/`cdk` apply/destroy, package
-  installs, any push or force-push to `main`/`master`, unprivileged-
-  executable network/credential tools (`nc`/`netcat`/`nmap`/`telnet`/
-  `ftp`/`sshpass`), and `apptainer`/`singularity` `exec`/`run`.
+- **Destructive and irreversible actions pause for human confirmation —
+  at the user tier.** `rm -rf`, `chmod`/`chown`, any `curl`/`wget`
+  (including piped-to-shell forms), `ssh`/`scp`/`rsync`/Globus/`rclone`,
+  package installs, any push or force-push to `main`/`master`,
+  unprivileged-executable network tools (`nc`/`netcat`/`telnet`/`ftp`/
+  `sshpass`), and `apptainer`/`singularity` `exec`/`run`.
+
+  **These gates are deliberately *not* in the managed tier**, which is
+  deny-only. An `ask` rule is not auto-approved by any permission mode and
+  a non-interactive run (`claude -p`, the SDK) denies anything that would
+  prompt — so a managed gate is a capability no scripted agent on the
+  cluster could ever use. Keeping them at the user tier means the person
+  affected can lift one for their own automated run. The governing rule
+  for the managed tier: **anything FASRC permits a human user to do, an
+  agent may do.**
 - **Routine, already-documented-safe actions don't re-prompt every
   time.** Read-only/local git operations (`log`/`show`/`diff`/`status`/
   `add`/`commit`/`fetch`/`pull --ff-only`/`branch`/`checkout -b`),
@@ -376,39 +384,67 @@ every unprivileged account, no placeholders:
   unprivileged-executable — the confirmation prompt is itself the
   rate-limit checkpoint on the shared Slurm controller, not removable
   friction.
-- **Asks** (mirrors the managed `CLAUDE.md`'s "Permissions" section, plus
-  the two gates `global/CLAUDE.md` keeps as personal preference — package
-  installs and the `git push` target): `rm -rf *`, `chmod *`/`chown *`; any
-  `curl *`/`wget *` invocation — covers every call, not just piped
-  ones, because Claude Code splits a command on `|` before matching it
-  against any rule, so a pattern can't isolate the piped form alone;
-  `ssh *`/`scp *`/`rsync *`/`rclone *`/`globus *`;
-  `kubectl`/`terraform`/`cdk` apply/destroy; user-level package
-  installs (`npm`/`pip`/`pip3`/`conda`/`mamba`/`uv`/`cargo`/`gem`/
-  `brew`); `git push` to `main`/`master` and any force-push;
-  unprivileged-executable network/credential tools with no other
-  coverage in this repo (`nc`/`ncat`/`netcat`/`nmap`/`telnet`/`ftp`/
-  `sshpass`); `apptainer`/`singularity` `exec`/`run` — a container can
-  bind-mount host paths and run arbitrary code inside itself, outside
-  what a command-text permission rule can see, so this mirrors the
-  `kubectl`/`terraform`/`cdk` apply/destroy pattern rather than denying
-  a legitimate, common FASRC tool outright. An `ask` rule prompts every
-  time — even when a narrower `allow` entry also matches — so a gate
-  here can't be retired by one "don't ask again".
+- **Asks** — **entirely user-tier; the managed file has no `ask` array.**
+  `rm -rf *`, `chmod *`/`chown *`; any `curl *`/`wget *` invocation —
+  covers every call, not just piped ones, because Claude Code splits a
+  command on `|` before matching it against any rule, so a pattern can't
+  isolate the piped form alone; `ssh *`/`scp *`/`rsync *`/`rclone *`/
+  `globus *`; user-level package installs (`npm`/`pip`/`pip3`/`conda`/
+  `mamba`/`uv`/`cargo`/`gem`/`brew`); `git push` to `main`/`master` and
+  any force-push; unprivileged-executable network tools with no other
+  coverage in this repo (`nc`/`ncat`/`netcat`/`telnet`/`ftp`/`sshpass`);
+  `apptainer`/`singularity` `exec`/`run` — a container can bind-mount host
+  paths and run arbitrary code inside itself, outside what a command-text
+  rule can see, so it is gated rather than denied, being a legitimate and
+  common FASRC tool. An `ask` rule prompts every time — even when a
+  narrower `allow` entry also matches — so a gate here can't be retired
+  by one "don't ask again".
+
+  **Why none of these is managed.** An `ask` rule is not auto-approved by
+  *any* permission mode (`bypassPermissions` included), and a
+  non-interactive run denies anything that would prompt. Managed settings
+  are unoverridable. So a managed gate is a capability no scripted agent
+  on Cannon or FASSE could ever use — `curl` and `apptainer exec` among
+  them. At the user tier the person affected can lift one for their own
+  automated run. `kubectl`/`terraform`/`cdk` were dropped from both tiers:
+  they are not FASRC infrastructure.
 - **Denies** (mirrors the managed `CLAUDE.md`'s "Permissions" section,
   plus the gates that can't be approved meaningfully on an unprivileged
-  account): reads of `.env*`, `.envrc`, `secrets/**`,
-  SSH/GPG keys and `id_*`/`*.pem`/`*.key`, cloud credentials (`.aws`,
+  account): reads of `.env*`, `.envrc`, `secrets/**` **and `.secrets/**`**,
+  GPG keys and private SSH keys (`id_rsa`/`id_ed25519`/`id_ecdsa`/`id_dsa`,
+  `*.pem`, `*.key`), cloud credentials (`.aws`,
   `.kube`, `.config/gcloud`, `.azure`, `.docker/config.json`),
   git/network credentials (`.git-credentials`, `.netrc`),
   language-ecosystem tokens (`.pypirc`, `.npmrc`, `.Renviron`),
   research-data-transfer credentials (`.irods`, `.globus*`, `.ncbi`,
   `*.ngc`), database credentials (`.pgpass`, `.my.cnf`), shell history,
-  and anything named `*credentials*`/`*secret*`/`*_token`; `cat
-  ~/.ssh/*`; `env`/`printenv`/`set`; and `sudo` plus the root-only
-  package managers (`dnf`/`yum`/`rpm`) — those need privileges an
+  and anything named `*credentials*`/`*secret*`/`*_token`;
+  `env`/`printenv`/`set`; `nmap`; and `sudo` plus the root-only
+  package managers (`dnf`/`yum`/`rpm`, `systemctl`) — those need privileges an
   unprivileged account will never have, so prompting for them would ask
-  a question with no useful answer. `~/.gh-pat-store/**` is also
+  a question with no useful answer.
+
+  **`~/.ssh` is not denied wholesale**, and that is deliberate:
+  [kb/ssh-to-a-compute-node](https://docs.rc.fas.harvard.edu/kb/ssh-to-a-compute-node/.md)
+  makes SSH to one's own running job a sanctioned monitoring workflow and
+  requires a keypair plus an `authorized_keys` entry, so an agent helping
+  with that setup has to be able to see whether they exist.
+  `authorized_keys`, `config`, `known_hosts`, and `*.pub` are readable;
+  private keys are denied by name, and the sandbox layer mirrors that with
+  an `allowRead` carve-out inside its `~/.ssh` `denyRead`. The residual
+  gap: a private key with a non-standard name and no `.pem`/`.key`
+  extension is readable.
+
+  **Denying a read does not stop a secret being *used*.** `Read`/`Edit`
+  rules bind Claude's file tools, not the shell and not the credential
+  itself. An automated run authenticates normally — a
+  `GIT_ASKPASS`/`credential.helper` script keeps the token out of every
+  command text, or the job script exports a variable that the shell
+  expands without Claude ever seeing its value. What an agent must not do
+  is reach for `cat` because `Read` was denied; that is routing around a
+  denial.
+
+  `~/.gh-pat-store/**` is also
   explicitly denied for `Read`/`cat`/`head`/`tail`/`less`/`more` — the
   allowed `grep` above is the only sanctioned way to touch it, by
   design: it never prints the full token, only confirms a variable name

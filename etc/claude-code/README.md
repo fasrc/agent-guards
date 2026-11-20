@@ -45,15 +45,73 @@ it only moves if FASRC staff choose to adopt it centrally.
   string with escaped newlines. Anything that must hold regardless belongs in
   `managed-settings.json` or a `PreToolUse` hook.
 - **`managed-settings.json`** — ready-to-deploy content for
-  `/etc/claude-code/managed-settings.json`. A subset of the
-  `permissions.deny`/`ask` arrays from [`../global/settings.json`](../global/settings.json) —
-  infrastructure-level and credential/security rules only, with
-  workflow-preference entries (package installs, git push target) left
-  out for the same reason as above — plus `disableBypassPermissionsMode`,
-  which only becomes policy rather than preference at this tier. Named
-  `managed-settings.json`, not `settings.json`, to match the real deploy
-  filename and avoid confusion with this repo's other `settings.json`
-  templates.
+  `/etc/claude-code/managed-settings.json`. A subset of
+  `permissions.deny` from [`../global/settings.json`](../global/settings.json),
+  plus `disableBypassPermissionsMode`, the `env` pins, and
+  `deniedMcpServers`. Named `managed-settings.json`, not `settings.json`, to
+  match the real deploy filename.
+
+  **It is deny-only. There is no `ask` array, deliberately.** An explicit
+  `ask` rule is not auto-approved by *any* permission mode,
+  `bypassPermissions` included, and a non-interactive run (`claude -p`,
+  the SDK) denies anything that would prompt. Managed settings are
+  unoverridable. Composed: **every entry in a managed `ask` array is a
+  capability no scripted agent on the cluster can ever use.** That array
+  is a one-way door, and it had 32 entries — among them `curl`, `wget`,
+  `rsync`, and `apptainer exec`, i.e. most of what an agentic HPC
+  workflow does.
+
+  **The test every entry must pass: does FASRC restrict this for a human
+  user?** If an ordinary unprivileged account may do it freely, an agent
+  may too — and a managed rule forbidding it is this repo inventing
+  policy FASRC does not have, made unoverridable cluster-wide. Applying
+  it removed the transfer tools (`scp`/`sftp`/`rsync`/`globus`/`rclone`,
+  all FASRC-documented), `ssh` (sanctioned by
+  [kb/ssh-to-a-compute-node](https://docs.rc.fas.harvard.edu/kb/ssh-to-a-compute-node/.md)
+  for monitoring your own running job), `chmod`/`chown`, `curl`/`wget`,
+  containers, and `kubectl`/`terraform`/`cdk` — which were never FASRC
+  infrastructure at all.
+
+  What survives rests on three sources, and each `deny` entry maps to one:
+  1. **Privileges the account does not have** — `sudo`, `dnf`/`yum`/`rpm`,
+     `systemctl`. Denied rather than gated because a prompt could not ask
+     anything useful.
+  2. **[kb/ai-agents](https://docs.rc.fas.harvard.edu/kb/ai-agents/.md)** —
+     "don't read or access data beyond what the current task needs", and a
+     DUA breach caused by an agent is the account holder's liability. This
+     is the one published clause that restricts an *agent* more than a
+     human, and it is what makes the credential-read denies legitimate at
+     machine scope. Note it restricts *reading* a secret, not *using*
+     one — see "Using a credential" below.
+  3. **Administrator judgement** — `Bash(nmap *)` only. `kb/acceptable-use`
+     does not mention scanning, probing, or security tooling, so this entry
+     has no citable FASRC source and is retained on the deploying
+     administrator's authority. Recorded here so a future audit does not go
+     looking for a URL that does not exist.
+
+  **`~/.ssh` is not a blanket deny.** `kb/ssh-to-a-compute-node` requires
+  the user to hold "a keypair in `$HOME/.ssh`" with "the public key added
+  in `$HOME/.ssh/authorized_keys`", so an agent helping with that setup
+  has to be able to see whether the keypair and entry exist.
+  `Read(//**/.ssh/**)` blocked all of it, and `Read(//**/id_rsa*)` blocked
+  `id_rsa.pub` via its trailing `*`. Both are replaced by private-key names
+  without a trailing wildcard. Known cost: a private key with a
+  non-standard name and no `.pem`/`.key` extension is readable. The proper
+  fix is OS-level (`sandbox.filesystem.denyRead` with an `allowRead`
+  carve-out for `authorized_keys`/`config`/`known_hosts`, as
+  `global/settings.json` now does); `sandbox` stays out of the managed tier
+  for now.
+
+  **Using a credential is not restricted; reading one is.** The deny set
+  does not stop anyone storing or using an API key or GitHub PAT —
+  `Read`/`Edit` rules bind Claude's *file tools*, not a user's shell, and
+  not a secret's use. An automated run authenticates normally: a
+  `GIT_ASKPASS`/`credential.helper` script is best (no token in any
+  command text, so none can leak into a transcript via an error message),
+  or an exported variable the job script sets before invoking `claude -p`,
+  which the shell expands without Claude seeing the value. What an agent
+  must **not** do is reach for `cat` because `Read` was denied — that is
+  routing around a denial, which the managed `CLAUDE.md` forbids.
 
   **`allowManagedPermissionRulesOnly` is deliberately NOT set here.** It
   reads as a narrow "managed rules win" lock, but its documented effect is
@@ -79,6 +137,30 @@ it only moves if FASRC staff choose to adopt it centrally.
   the proposal's out-of-scope table rejects ("a managed `allow` is
   *equally* unoverridable ... would make things worse rather than
   better").
+
+- **`managed-settings.d/`** — the optional drop-in directory, for the one
+  axis where Cannon and FASSE genuinely differ. It ships with **no `*.json`
+  fragment**; see [`managed-settings.d/README.md`](managed-settings.d/README.md)
+  for the merge semantics, why the FASSE slot is deliberately unfilled, and
+  the two fleet-wide failure modes (a malformed fragment stops Claude Code
+  starting; an unreadable one fails open silently).
+
+## Deploying it
+
+Two things that are not obvious and are both fleet-wide:
+
+- **Mode `0644`, owner `root`.** "If the operating system denied the read,
+  for example on a root-only file, every session starts without that
+  source's policies." A `0600` managed file therefore **fails open, in
+  silence** — the most dangerous way to get this wrong, because the policy
+  looks deployed.
+- **A malformed file stops Claude Code from starting**, "even when another
+  admin source delivers a valid policy." Validate as JSON in CI before it
+  reaches a node image.
+
+Confirm on a node with `/status`, which names the source and reports
+`(file)`, `(drop-ins)`, or `(file + drop-ins)`. `claude doctor` also names
+the source and key when a managed value is not the one in force.
 
 ## Relationship to the existing proposal
 
