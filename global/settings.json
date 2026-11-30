@@ -123,6 +123,12 @@
             "if": "Bash(git push *)",
             "command": "$HOME/.claude/hooks/git-push-main-check.sh",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "if": "Bash(sbatch *)",
+            "command": "$HOME/.claude/hooks/slurm-sbatch-burst-check.sh",
+            "timeout": 10
           }
         ]
       }
