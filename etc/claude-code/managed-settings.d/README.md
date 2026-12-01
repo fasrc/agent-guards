@@ -67,12 +67,10 @@ Before adding a fragment here:
 Both failure modes below are fleet-wide, so they are worth stating here
 rather than only in the proposal:
 
-- **A malformed fragment stops Claude Code from starting**, "even when
-  another admin source delivers a valid policy." Validate every file in
-  this directory as JSON in CI before it reaches a node image.
-- **A fragment the OS won't let a user read fails open, silently** — "every
-  session starts without that source's policies." Deploy `0644 root:root`,
-  not `0600`.
+| Requirement | Consequence if violated |
+|---|---|
+| Validate every file in this directory as JSON in CI before it reaches a node image | A malformed fragment stops Claude Code from starting, "even when another admin source delivers a valid policy" |
+| Deploy `0644 root:root`, not `0600` | A fragment the OS won't let a user read fails open, silently — "every session starts without that source's policies" |
 
 Confirm on a node with `/status`, which reports `(file)`, `(drop-ins)`,
 or `(file + drop-ins)`.
