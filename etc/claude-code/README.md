@@ -73,21 +73,12 @@ it only moves if FASRC staff choose to adopt it centrally.
   infrastructure at all.
 
   What survives rests on three sources, and each `deny` entry maps to one:
-  1. **Privileges the account does not have** — `sudo`, `dnf`/`yum`/`rpm`,
-     `systemctl`. Denied rather than gated because a prompt could not ask
-     anything useful.
-  2. **[kb/ai-agents](https://docs.rc.fas.harvard.edu/kb/ai-agents/.md)** —
-     "don't read or access data beyond what the current task needs", and a
-     DUA breach caused by an agent is the account holder's liability. This
-     is the one published clause that restricts an *agent* more than a
-     human, and it is what makes the credential-read denies legitimate at
-     machine scope. Note it restricts *reading* a secret, not *using*
-     one — see "Using a credential" below.
-  3. **Administrator judgement** — `Bash(nmap *)` only. `kb/acceptable-use`
-     does not mention scanning, probing, or security tooling, so this entry
-     has no citable FASRC source and is retained on the deploying
-     administrator's authority. Recorded here so a future audit does not go
-     looking for a URL that does not exist.
+
+  | Source | Covers | Example denied commands |
+  |---|---|---|
+  | Privileges the account does not have | Denied rather than gated — a prompt could not ask anything useful | `sudo`, `dnf`/`yum`/`rpm`, `systemctl` |
+  | [kb/ai-agents](https://docs.rc.fas.harvard.edu/kb/ai-agents/.md) — "don't read or access data beyond what the current task needs"; a DUA breach caused by an agent is the account holder's liability | The one published clause restricting an *agent* more than a human — what makes the credential-read denies legitimate at machine scope. Restricts *reading* a secret, not *using* one (see "Using a credential" below) | credential files, `.env`/`secrets/**`, keys, tokens |
+  | Administrator judgement, no citable FASRC source | Recorded here so a future audit doesn't go looking for a URL that doesn't exist | `Bash(nmap *)` only |
 
   **`~/.ssh` is not a blanket deny.** `kb/ssh-to-a-compute-node` requires
   the user to hold "a keypair in `$HOME/.ssh`" with "the public key added
@@ -149,14 +140,10 @@ it only moves if FASRC staff choose to adopt it centrally.
 
 Two things that are not obvious and are both fleet-wide:
 
-- **Mode `0644`, owner `root`.** "If the operating system denied the read,
-  for example on a root-only file, every session starts without that
-  source's policies." A `0600` managed file therefore **fails open, in
-  silence** — the most dangerous way to get this wrong, because the policy
-  looks deployed.
-- **A malformed file stops Claude Code from starting**, "even when another
-  admin source delivers a valid policy." Validate as JSON in CI before it
-  reaches a node image.
+| Requirement | Consequence if violated |
+|---|---|
+| Mode `0644`, owner `root` | A `0600` file fails the OS read silently — "every session starts without that source's policies." The most dangerous way to get this wrong, because the policy *looks* deployed |
+| Valid JSON, validated in CI before reaching a node image | A malformed file stops Claude Code from starting entirely, "even when another admin source delivers a valid policy" |
 
 Confirm on a node with `/status`, which names the source and reports
 `(file)`, `(drop-ins)`, or `(file + drop-ins)`. `claude doctor` also names
