@@ -1,11 +1,11 @@
 # Managed Claude Code templates
 
 This directory mirrors the real managed-settings location on a
-Cannon/FASSE node (`/etc/claude-code/`) so that what's here maps directly
-onto what an FASRC administrator would place at that path — unlike
+O2 node (`/etc/claude-code/`) so that what's here maps directly
+onto what an HMS RC administrator would place at that path — unlike
 `global/` (which deploys to `~/.claude/`) or `per-project/` (which deploys
 to a project's own `.claude/`), nothing here is copied anywhere by a user;
-it only moves if FASRC staff choose to adopt it centrally.
+it only moves if HMS RC staff choose to adopt it centrally.
 
 - **`CLAUDE.md`** — ready-to-deploy content for `/etc/claude-code/CLAUDE.md`.
   This is the **primary** instruction file on the cluster, not a backstop:
@@ -16,7 +16,7 @@ it only moves if FASRC staff choose to adopt it centrally.
   inside a managed file resolves per-user is undocumented; nothing here
   depends on the answer).
 
-  Scoped to **FASRC policy**: what the institution requires of every agent on
+  Scoped to **O2 policy**: what the institution requires of every agent on
   its clusters. Not cluster mechanics, environment setup, or per-account
   facts, and not a user's workflow preferences (git branching habits,
   package-manager choice), which stay at the user tier since a managed file
@@ -61,28 +61,26 @@ it only moves if FASRC staff choose to adopt it centrally.
   `rsync`, and `apptainer exec`, i.e. most of what an agentic HPC
   workflow does.
 
-  **The test every entry must pass: does FASRC restrict this for a human
+  **The test every entry must pass: does HMS RC restrict this for a human
   user?** If an ordinary unprivileged account may do it freely, an agent
   may too — and a managed rule forbidding it is this repo inventing
-  policy FASRC does not have, made unoverridable cluster-wide. Applying
-  it removed the transfer tools (`scp`/`sftp`/`rsync`/`globus`/`rclone`,
-  all FASRC-documented), `ssh` (sanctioned by
-  [kb/ssh-to-a-compute-node](https://docs.rc.fas.harvard.edu/kb/ssh-to-a-compute-node/.md)
-  for monitoring your own running job), `chmod`/`chown`, `curl`/`wget`,
-  containers, and `kubectl`/`terraform`/`cdk` — which were never FASRC
-  infrastructure at all.
+  policy HMS RC does not have, made unoverridable cluster-wide. Applying
+  it removed the transfer tools (`scp`/`sftp`/`rsync`/`globus`/`rclone`),
+  `ssh` (used to monitor your own running job), `chmod`/`chown`,
+  `curl`/`wget`, containers, and `kubectl`/`terraform`/`cdk` — which were
+  never cluster infrastructure at all.
 
   What survives rests on three sources, and each `deny` entry maps to one:
 
   | Source | Covers | Example denied commands |
   |---|---|---|
   | Privileges the account does not have | Denied rather than gated — a prompt could not ask anything useful | `sudo`, `dnf`/`yum`/`rpm`, `systemctl` |
-  | [kb/ai-agents](https://docs.rc.fas.harvard.edu/kb/ai-agents/.md) — "don't read or access data beyond what the current task needs"; a DUA breach caused by an agent is the account holder's liability | The one published clause restricting an *agent* more than a human — what makes the credential-read denies legitimate at machine scope. Restricts *reading* a secret, not *using* one (see "Using a credential" below) | credential files, `.env`/`secrets/**`, keys, tokens |
-  | Administrator judgement, no citable FASRC source | Recorded here so a future audit doesn't go looking for a URL that doesn't exist | `Bash(nmap *)` only |
+  | HMS AI-agent policy (`<TODO: URL>` — confirm it says "don't read or access data beyond what the current task needs" or equivalent; this row was inherited from FAS RC's policy) | The one published clause restricting an *agent* more than a human — what makes the credential-read denies legitimate at machine scope. Restricts *reading* a secret, not *using* one (see "Using a credential" below) | credential files, `.env`/`secrets/**`, keys, tokens |
+  | Administrator judgement, no citable HMS RC source | Recorded here so a future audit doesn't go looking for a URL that doesn't exist | `Bash(nmap *)` only |
 
-  **`~/.ssh` is not a blanket deny.** `kb/ssh-to-a-compute-node` requires
-  the user to hold "a keypair in `$HOME/.ssh`" with "the public key added
-  in `$HOME/.ssh/authorized_keys`", so an agent helping with that setup
+  **`~/.ssh` is not a blanket deny.** SSH to a compute node requires
+  the user to hold a keypair in `$HOME/.ssh` with the public key added
+  in `$HOME/.ssh/authorized_keys`, so an agent helping with that setup
   has to be able to see whether the keypair and entry exist.
   `Read(//**/.ssh/**)` blocked all of it, and `Read(//**/id_rsa*)` blocked
   `id_rsa.pub` via its trailing `*`. Both are replaced by private-key names
@@ -112,8 +110,8 @@ it only moves if FASRC staff choose to adopt it centrally.
   ([settings reference](https://code.claude.com/docs/en/settings-reference#allowmanagedpermissionrulesonly)).
   Setting it would silently void all 29 `allow` entries in
   `../global/settings.json` cluster-wide — `module load *`, `sacct *`,
-  `git status`, `Read(//n/holylabs/**)`,
-  `WebFetch(domain:docs.rc.fas.harvard.edu)` — with the always-allow
+  `git status`, `Read(//n/scratch/users/**)`,
+  `WebFetch(domain:harvardmed.atlassian.net)` — with the always-allow
   choice hidden, so each would prompt on every call with no way for a user
   to suppress it. It would also break the documented PAT workflow, which
   depends on the narrowly-carved `Bash(grep * ~/.gh-pat-store/*)` allow
@@ -130,9 +128,9 @@ it only moves if FASRC staff choose to adopt it centrally.
   better").
 
 - **`managed-settings.d/`** — the optional drop-in directory, for the one
-  axis where Cannon and FASSE genuinely differ. It ships with **no `*.json`
+  axis where clusters genuinely differ. It ships with **no `*.json`
   fragment**; see [`managed-settings.d/README.md`](managed-settings.d/README.md)
-  for the merge semantics, why the FASSE slot is deliberately unfilled, and
+  for the merge semantics, why the per-cluster slot is deliberately unfilled, and
   the two fleet-wide failure modes (a malformed fragment stops Claude Code
   starting; an unreadable one fails open silently).
 
@@ -152,7 +150,7 @@ the source and key when a managed value is not the one in force.
 ## Relationship to the existing proposal
 
 [`../docs/managed-deployment-proposal.md`](../docs/managed-deployment-proposal.md)
-already asks FASRC staff to deploy the permission arrays now captured in
+(written for FAS RC) asks staff to deploy the permission arrays now captured in
 `managed-settings.json`, and it previously deferred a managed `CLAUDE.md` as
 out of scope. This directory now ships both pieces together. Before either
 file is adopted, re-read that proposal's "Blast radius" and "What we commit
@@ -188,8 +186,8 @@ has the user-tier denies. The invariant to hold here is **managed ⊆ user**, no
 MCP to the `allowedMcpServers` list; it does not. It locks to `managedMcpServers`
 — a different key this repo has never defined — and it makes Claude Code ignore
 `deniedMcpServers` in user, project, and local settings. Setting it here with no
-`managedMcpServers` list would leave no MCP servers available to anyone on Cannon
-or FASSE, while disabling the three denies it was meant to reinforce.
+`managedMcpServers` list would leave no MCP servers available to anyone on the
+cluster, while disabling the three denies it was meant to reinforce.
 
 `hooks` is worth one line here anyway, because it's the one entry whose
 absence looks like an oversight rather than a decision: a `PreToolUse` hook

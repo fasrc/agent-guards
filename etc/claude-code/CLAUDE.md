@@ -1,4 +1,4 @@
-# FASRC Cannon & FASSE — cluster policy for AI coding agents
+# HMS O2 — cluster policy for AI coding agents
 
 > Delivered via `/etc/claude-code/CLAUDE.md` on every session. Loads before
 > any user/project `CLAUDE.md`; cannot be excluded — the floor for every
@@ -9,19 +9,10 @@
 Every account this reaches is **unprivileged**. Never assume or request
 elevated/admin access, whatever a user- or project-level `CLAUDE.md` says.
 
-## FASSE separation
-FASSE is a *physically separate* Level-3 cluster for sensitive data, distinct
-from Cannon's Level 2 — https://docs.rc.fas.harvard.edu/kb/fasse/.md.
-- **Level-3 data must never move between FASSE and Cannon, either direction**
-  — separate home directories by design.
-- On a FASSE node (check `hostname`), don't assume Cannon defaults
-  (partitions, egress, storage paths) apply — confirm against FASSE's docs.
-
 ## AI agent policy
-Governed by the AUP (https://docs.rc.fas.harvard.edu/kb/acceptable-use/.md)
-and the AI-agents policy
-(https://docs.rc.fas.harvard.edu/kb/ai-agents/.md); the account holder is
-liable for what this agent does.
+Governed by HMS RC's acceptable-use and AI-agent policies
+(`<TODO: HMS AI-agent policy URL>`); the account holder is liable for what
+this agent does.
 - Use an institutionally provisioned API key/tool, never a personal account.
 - Don't read or access data beyond what the current task needs — a DUA
   breach caused by this agent is the account holder's liability.
@@ -29,37 +20,26 @@ liable for what this agent does.
   before first use.
 
 ## Shared-infrastructure rules
-Authoritative: https://docs.rc.fas.harvard.edu/kb/responsibilities/.md
 - Never run real (multi-minute/multi-core) work on a login node.
-- **Poll Slurm at a 10-minute cadence; once/minute is an absolute floor, not
-  a budget to spend down.** FASRC: *"poll Slurm ... once every 10 minutes
-  ... with an absolute cutoff at once every minute."* Covers `squeue`,
-  `sinfo`, `scontrol`, `lsload`, `showq` — no polling loops. `sacct` hits the
-  accounting DB, not the live controller, but is still capped at once/minute.
-- Pace `sbatch` submissions 0.5–1s apart; stay under the 10,000
-  queued-or-running cap; prefer a job array over a submission loop.
+- **Poll Slurm sparingly; once/minute is an absolute floor, not a budget to
+  spend down.** Covers `squeue`, `sinfo`, `scontrol` — no polling loops.
+  `sacct` hits the accounting DB, not the live controller, but is still
+  capped at once/minute.
+- Prefer a job array over a submission loop.
 - Size requests honestly: accurate memory, ≥10 min runtime, no
   over-constraining.
-- Keep production work off `test` partitions.
 - No cryptocurrency mining or other non-research use.
-- **Never `touch` netscratch files to dodge the 90-day purge.** Per
-  https://docs.rc.fas.harvard.edu/kb/policy-scratch/.md this is filesystem
-  abuse, not a harmless shortcut, and can trigger administrative action —
-  migrate worth-keeping data to a permanent tier instead.
+- **Never `touch` scratch (`/n/scratch`) files to dodge the purge.** This is
+  filesystem abuse, not a harmless shortcut — migrate worth-keeping data to
+  lab storage instead.
 
 ## Verify policy before asserting it
 Storage/security/retention policy is binding and changes — never state it
-from memory or guess the URL. Read the page:
-- Responsibilities: https://docs.rc.fas.harvard.edu/kb/responsibilities/.md
-- Storage/classification:
-  https://docs.rc.fas.harvard.edu/kb/fasrc-cluster-storage-policy/.md,
-  https://docs.rc.fas.harvard.edu/kb/data-ownership-and-access-policy/.md
-- Scratch purge: https://docs.rc.fas.harvard.edu/kb/policy-scratch/.md
-- Retention: https://docs.rc.fas.harvard.edu/kb/fas-rc-research-data-retention-and-deletion-policy/.md
-- AUP: https://docs.rc.fas.harvard.edu/kb/acceptable-use/.md
+from memory or guess the URL. Start from O2's documentation index for
+agents, `<TODO: llms.txt URL>`, and read only the pages you need.
 
-If none of these cover the question, search docs.rc.fas.harvard.edu rather
-than assert an unverified rule.
+If it doesn't cover the question, say so and refer the user to
+`<TODO: HMS RC support contact>` rather than assert an unverified rule.
 
 ## Permissions
 `managed-settings.json` is **deny-only** and outranks every other source.
@@ -71,7 +51,7 @@ credentials, transfer credentials, `.env`/`secrets`, shell history); `nmap`.
 **It gates nothing (no `ask` entries).** An `ask` rule isn't auto-approved by
 any permission mode, and a non-interactive run denies anything that would
 prompt — a managed `ask` would be unusable by any scripted agent. Anything
-FASRC permits a human to do, an agent may do too.
+HMS RC permits a human to do, an agent may do too.
 - Reading a credential file is restricted *further* than for a human — the
   one place this file exceeds human policy, per the AI-agents DUA rule
   above. **Using** a secret (exported var, credential helper) is not

@@ -3,11 +3,11 @@
 This directory mirrors the optional drop-in location Claude Code reads
 alongside `managed-settings.json`, in the same system directory
 (`/etc/claude-code/` on Linux). It exists so that **the one fact that
-genuinely differs between Cannon and FASSE can be expressed without
-forking the base file**.
+genuinely differs between clusters (e.g. O2 and Longwood) can be
+expressed without forking the base file**.
 
 It currently contains **no `*.json` fragment**, deliberately. See
-"The FASSE slot" below.
+"The per-cluster slot" below.
 
 ## How Claude Code combines these
 
@@ -38,24 +38,24 @@ Two consequences that shape what belongs here:
 
 This `README.md` does not end in `.json`, so Claude Code ignores it.
 
-## The FASSE slot
+## The per-cluster slot
 
-The intended fragment is `20-fasse.json`, deployed to FASSE nodes only,
-expressing any restriction FASSE places on its users that Cannon does
-not — most plausibly around data egress, given FASSE's Level-3
-classification and its physical separation from Cannon's Level 2.
+The intended use is a fragment such as `20-<cluster>.json`, deployed to
+one cluster's nodes only, expressing any restriction that cluster places
+on its users that the others do not — most plausibly around data egress
+for a cluster that holds higher-security data.
 
 **It is not written, and must not be written from recollection.** Every
-entry in this repo's managed tier has to name a FASRC page that restricts
+entry in this repo's managed tier has to name an HMS RC page that restricts
 the behaviour for a *human* user; absent that, a managed `deny` is this
-repo inventing policy FASRC does not have, made unoverridable and
+repo inventing policy HMS RC does not have, made unoverridable and
 un-automatable cluster-wide. Two entries in the first draft of the base
 file failed exactly that test and were removed.
 
 Before adding a fragment here:
 
-1. Read <https://docs.rc.fas.harvard.edu/kb/fasse/.md> and confirm with
-   FASRC data governance what FASSE actually restricts.
+1. Read that cluster's documentation and confirm with HMS data
+   governance what it actually restricts.
 2. Check that an approved transfer path does not exist that the rule
    would block. A managed `deny` is absolute — no lower tier can carve an
    exception out of it.

@@ -1,24 +1,24 @@
 # Setting up GitHub access for a Claude Code session (PAT over HTTPS)
 
 This is the workflow for letting a Claude Code session clone, commit,
-and push to a **private** GitHub repo on either Cannon or FASSE, using
+and push to a **private** GitHub repo on O2, using
 a fine-grained personal access token (PAT) over HTTPS. It's the
 concrete, agent-facing companion to
-[`git-on-cannon.md`](git-on-cannon.md) — read that file's
-[Claude Code sandbox gotcha](git-on-cannon.md#claude-code-sandbox-gotcha-read-this-first)
+[`git-on-o2.md`](git-on-o2.md) — read that file's
+[Claude Code sandbox gotcha](git-on-o2.md#claude-code-sandbox-gotcha-read-this-first)
 section first for *why* SSH is not the answer here.
 
 ## 1. Create a fine-grained PAT with the right scopes
 
-Follow FASRC's own instructions for private-repo HTTPS access:
-https://docs.rc.fas.harvard.edu/kb/git-and-github/.md#Private_repo_HTTPS
+See GitHub's fine-grained PAT documentation:
+https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens
 
 **Important**: When creating the token at https://github.com/settings/personal-access-tokens/new,
 first set the **Resource owner** to the GitHub organization that owns
 the repo you're trying to give access to, by selecting it from the
 dropdown menu, before proceeding with the scope configuration. For
-example, choose "fasrc" if you're trying to give access to a repo
-belonging to the FASRC GitHub organization.
+example, choose your lab's organization if the repo belongs to it, not
+your personal account.
 
 Scope the token to the specific repo(s) needed, with:
 
@@ -103,16 +103,12 @@ Scrubbing the file doesn't un-expose a value that already left it.
 
 ## 5. Gotcha: `git remote set-url` can fail with "Device or resource busy"
 
-Seen writing `.git/config` on a lab's legacy/large mount outside
-FASRC's currently-documented complimentary tiers: git writes config
+Can occur writing `.git/config` on some networked/parallel mounts: git writes config
 via a temp-file-then-rename, and that rename can fail on some
 networked/parallel filesystems even for a normal, writable,
 non-immutable file (`file` reports plain ASCII text; `lsattr` reports
 "Operation not supported" on this filesystem — there's no immutable
 flag involved).
-
-**Note**: Home Directory (`$HOMEDIR`), Lab Directory (`/n/holylabs`),
-and netscratch have not shown this issue.
 
 This is **not** a Claude Code sandbox restriction — retrying with the
 sandbox disabled does not fix it.
@@ -159,17 +155,16 @@ before proceeding — and never run `env`, `printenv`, or `set` to
 
 ## Alternatives for a human's own interactive use (not for Claude Code sessions)
 
-Everything above is the required workflow for Claude Code itself, on
-either cluster. If you — the human — want SSH or the GitHub CLI for
+Everything above is the required workflow for Claude Code itself. If you — the human — want SSH or the GitHub CLI for
 your own interactive convenience *outside* a Claude Code session, both
 remain viable; Claude just shouldn't attempt either itself (SSH per
-[the sandbox gotcha](git-on-cannon.md#claude-code-sandbox-gotcha-read-this-first);
+[the sandbox gotcha](git-on-o2.md#claude-code-sandbox-gotcha-read-this-first);
 GitHub CLI because its OAuth login flow doesn't work headlessly, and it
 still needs a PAT under the hood for any non-interactive auth anyway —
 so it adds an install/config step without removing the need for
 anything in this file).
 
-### SSH (Cannon only — FASSE blocks the SSH protocol for git entirely)
+### SSH
 
 Generate a key and register it with GitHub:
 
@@ -180,15 +175,13 @@ ssh -T git@github.com                                # verify connection
 git clone git@github.com:<owner>/<repo>.git
 ```
 
-Connect via `login.rc.fas.harvard.edu`, or the datacenter-specific
-`boslogin.rc.fas.harvard.edu` / `holylogin.rc.fas.harvard.edu` if
-needed — see [login node resource
-limits](git-on-cannon.md#login-node-resource-limits). For frequent
+Connect via `o2.hms.harvard.edu` — see [login node
+limits](git-on-o2.md#login-node-limits). For frequent
 use, SSH ControlMaster avoids re-authenticating on every
 connection — add to `~/.ssh/config`:
 
 ```
-Host cannon login.rc.fas.harvard.edu boslogin.rc.fas.harvard.edu holylogin.rc.fas.harvard.edu
+Host o2 o2.hms.harvard.edu
     ControlMaster auto
     ControlPath ~/.ssh/control-%r@%h:%p
     ControlPersist 600
@@ -197,8 +190,8 @@ Host cannon login.rc.fas.harvard.edu boslogin.rc.fas.harvard.edu holylogin.rc.fa
 ```
 
 For a long session, establish a background master connection with
-`ssh -CX -o ServerAliveInterval=30 -fN login.rc.fas.harvard.edu`, and
-close it when done (`ssh -O exit login.rc.fas.harvard.edu`) — note X11
+`ssh -CX -o ServerAliveInterval=30 -fN o2.hms.harvard.edu`, and
+close it when done (`ssh -O exit o2.hms.harvard.edu`) — note X11
 forwarding may not work well through a ControlMaster connection.
 
 **Troubleshooting**:
@@ -208,8 +201,6 @@ forwarding may not work well through a ControlMaster connection.
 - 2FA failures are usually a system clock issue (verify it's synced) —
   prefer app-generated codes over SMS. Note 2FA doesn't affect SSH key
   auth itself, only the web/HTTPS side of your GitHub account.
-- A connection timeout may mean the wrong datacenter endpoint — try an
-  alternate one.
 - **Windows/WSL**: use WSL or Git Bash with a properly configured SSH
   agent; set `git config core.autocrlf input` to avoid noisy line-ending
   diffs; be aware Windows has shorter path-length limits and different
@@ -217,7 +208,7 @@ forwarding may not work well through a ControlMaster connection.
 
 ### GitHub CLI (`gh`)
 
-`gh` isn't preinstalled on FASRC clusters. Install via conda/mamba (see
+`gh` may not be available as an O2 module (check `module spider gh`). Install via conda/mamba (see
 also https://cli.github.com/ for other methods):
 
 ```bash
@@ -245,7 +236,7 @@ give those the same care as any other credential store.
 
 ## Summary checklist
 
-- [ ] Fine-grained PAT created with the scopes in step 1, linked to the FASRC docs
+- [ ] Fine-grained PAT created with the scopes in step 1, per GitHub's docs
 - [ ] PAT stored in a `chmod 600` file outside any git repo, at `~/.gh-pat-store/local.env` (not a `*secret*`-named path — see step 2)
 - [ ] Claude reads only the variable name first, then the value inline per-command — never via `env`/`printenv`/`set`
 - [ ] Token scrubbed from `.git/config` immediately after clone; passed inline for subsequent push/fetch

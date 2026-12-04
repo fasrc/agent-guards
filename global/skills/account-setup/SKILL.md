@@ -1,18 +1,18 @@
 ---
 name: account-setup
-description: Runs the discovery pass that resolves ~/.claude/account.md (identity, FASSE access, managed-tier presence, default SLURM partition, storage-tier paths, environment-manager preference, private/dedicated node posture) and the <your_lab> placeholder in ~/.claude/settings.local.json. Use whenever ~/.claude/account.md is missing, still has an unresolved "run `...`" placeholder in any bullet, or a resolved fact may be stale — the user mentions switching labs or groups, a new default partition, a newly purchased storage tier, or working from a lab's own login/analysis host not yet listed under "Private/dedicated nodes".
+description: Runs the discovery pass that resolves ~/.claude/account.md (identity, managed-tier presence, default SLURM partition, storage-tier paths, environment-manager preference, private/dedicated node posture) and the <your_lab> placeholder in ~/.claude/settings.local.json. Use whenever ~/.claude/account.md is missing, still has an unresolved "run `...`" placeholder in any bullet, or a resolved fact may be stale — the user mentions switching labs or groups, a new default partition, a newly purchased storage tier, or working from a lab's own login/analysis host not yet listed under "Private/dedicated nodes".
 ---
 
 # Resolving `~/.claude/account.md`
 
 This skill drives the first-run (or re-run) discovery pass for
-`~/.claude/account.md`, the per-account facts file FAS RC Cannon/FASSE's
+`~/.claude/account.md`, the per-account facts file HMS O2's
 `~/.claude/CLAUDE.md` imports automatically. It owns the *how* —
 orchestration, commands, and the `<your_lab>` substitution mechanic.
-`global/account.md`'s own bullets (Identity / FASSE access / Defaults /
+`global/account.md`'s own bullets (Identity / Managed tier / Defaults /
 Private nodes) remain the source of truth for *what* to record and any
 account/lab-specific judgment call written into them (e.g. whether to
-prefer a privileged partition, which paid storage tier a lab has) — this
+prefer a privileged partition, which storage a lab has) — this
 skill doesn't duplicate or override that reasoning, only drives the
 process of resolving it.
 
@@ -33,10 +33,10 @@ process of resolving it.
 ## Steps
 
 1. Work through `~/.claude/account.md` section by section (Identity →
-   FASSE access → Managed tier → Defaults → Private/dedicated nodes).
+   Managed tier → Defaults → Private/dedicated nodes).
    For each bullet,
    run its discovery command (`whoami`/`id -u`, `groups`/`id -Gn $USER`,
-   `spart`, `quota <path>`/`quota -g <group> <path>`, etc.) and follow
+   `sacctmgr -n show assoc user=$USER`, `quota-v2`, etc.) and follow
    any judgment-call instruction already written into that bullet (e.g.
    asking the lab/PI about a privileged partition or a paid storage
    tier) — don't invent an answer for a judgment call the file says to
@@ -57,7 +57,7 @@ process of resolving it.
 
 ## The "Managed tier" bullet is load-bearing
 
-`~/.claude/CLAUDE.md` deliberately carries **no** FASRC cluster policy — it
+`~/.claude/CLAUDE.md` deliberately carries **no** O2 cluster policy — it
 assumes `/etc/claude-code/CLAUDE.md` supplies it. The `Managed tier present`
 bullet records whether that assumption actually holds
 (`ls /etc/claude-code/CLAUDE.md`). Resolve it honestly: if it's `no`, the

@@ -1,13 +1,11 @@
 #!/bin/bash
 # PreToolUse hook (ask) for a burst of `sbatch` submissions in a short window.
 #
-# This is NOT an attempt to re-enforce FASRC's per-user job ceiling (10,100
-# queued+running jobs, https://docs.rc.fas.harvard.edu/kb/running-jobs/.md
-# #Slurm_Global_Limits_and_Defaults) -- Slurm's own accounting limits already
-# reject submissions past that, and a hook racing to duplicate it adds
-# nothing. The actual gap is the pacing guidance in ~/.claude/CLAUDE.md
-# ("pace sbatch submissions 0.5-1s apart; prefer a job array over a
-# submission loop") -- nothing today enforces that, so a runaway loop could
+# This is NOT an attempt to re-enforce O2's per-user job limits -- Slurm's
+# own accounting limits already reject submissions past those, and a hook
+# racing to duplicate them adds nothing. The actual gap is the guidance in
+# the managed CLAUDE.md ("prefer a job array over a submission loop") --
+# nothing today enforces that, so a runaway loop could
 # submit dozens of jobs in seconds, far under the real ceiling, before
 # anyone notices. This hook is a session-scoped circuit breaker for that
 # burst rate, not a ceiling check. Deliberately "ask", never "deny": a fast
@@ -42,7 +40,7 @@ if [ "$COUNT" -ge "$THRESHOLD" ]; then
     hookSpecificOutput: {
       hookEventName: "PreToolUse",
       permissionDecision: "ask",
-      permissionDecisionReason: ("This is the \($count)th sbatch submission within \($window)s in this session. The repo default is to pace submissions 0.5-1s apart and prefer a job array over a submission loop (see ~/.claude/CLAUDE.md). Confirm this rapid-fire submission is intentional, not a runaway loop -- this is a session-local sanity check, separate from FASRC'\''s own 10,100-job per-user ceiling, which Slurm enforces independently.")
+      permissionDecisionReason: ("This is the \($count)th sbatch submission within \($window)s in this session. Cluster policy is to prefer a job array over a submission loop. Confirm this rapid-fire submission is intentional, not a runaway loop -- this is a session-local sanity check, separate from O2'\''s own per-user job limits, which Slurm enforces independently.")
     }
   }'
 fi

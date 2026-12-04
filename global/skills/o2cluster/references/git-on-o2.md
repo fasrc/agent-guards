@@ -1,4 +1,4 @@
-# Git and GitHub on Cannon and FASSE
+# Git and GitHub on O2
 
 Working with `git` and `gh` on the cluster is one of the highest-value
 things Claude can do for a cluster user — most users only do this on
@@ -32,21 +32,14 @@ What actually works:
   Code, and tell the agent when it's done (this is what worked in
   practice: Claude Code committed locally on a branch, the human
   pushed/merged via the GitHub web UI).
-- This isn't a Cannon-vs-FASSE distinction — it applies to Claude
-  Code sessions on either cluster. It compounds with the fact that
-  FASSE disallows SSH to GitHub entirely anyway (see below), so HTTPS
-  + PAT is the one approach that works everywhere, for both humans
-  and agents.
+- HTTPS + PAT is the one approach that works reliably from inside
+  a Claude Code session.
 
 ## One-time setup
 
-Cannon and FASSE have different constraints here — pick the section
-that matches where the session is running (`hostname`; see the
-account's `CLAUDE.md` FASSE check).
+### SSH is available for a human's own interactive use
 
-### Cannon: SSH is available for a human's own interactive use
-
-Cannon supports SSH-based git auth and the GitHub CLI (`gh auth
+O2 supports SSH-based git auth and the GitHub CLI (`gh auth
 login`) for a human working interactively outside a Claude Code
 session. But per the sandbox gotcha above, **Claude Code sessions
 cannot use SSH reliably regardless of cluster**, and `gh auth login`'s
@@ -57,40 +50,11 @@ the canonical setup for this account (its "Alternatives" section also
 covers the full SSH/`gh` setup and troubleshooting for your own
 interactive use, if you want it).
 
-### FASSE: SSH is unavailable — use HTTPS with a PAT
-
-Per FASRC's docs (https://docs.rc.fas.harvard.edu/kb/git-and-github/.md),
-**FASSE does not allow the SSH protocol** for git. Use HTTPS with a
-GitHub personal access token instead — for token creation, storage,
-and per-command usage (including the plaintext-in-`.git/config`
-gotcha), see
-[`claude-code-github-pat-setup.md`](claude-code-github-pat-setup.md)
-(the same PAT workflow Claude Code uses on Cannon; nothing FASSE-specific
-changes about how the token itself is created or handled). For where to
-put the cloned repo itself, see "Repository storage recommendations"
-under "Cluster-specific extras" below.
-
-Whichever cluster, rotate PATs periodically per your organization's
-security policy, not just after a suspected compromise — see the
+Rotate PATs periodically per your organization's security policy, not
+just after a suspected compromise — see the
 [Summary checklist](claude-code-github-pat-setup.md#summary-checklist).
 
-**Proxy configuration for external repositories**:
-
-If GitHub/GitLab/other external repos are unreachable from FASSE, configure the FASSE proxy (https://docs.rc.fas.harvard.edu/kb/proxy-settings/.md):
-
-```bash
-export http_proxy=http://rcproxy.rc.fas.harvard.edu:3128
-export https_proxy=http://rcproxy.rc.fas.harvard.edu:3128
-```
-
-For persistent setup, add to `~/.bashrc`. **Critical**: Only use these proxy settings on FASSE nodes — setting this proxy on Cannon will break internet access.
-
-**Troubleshooting proxy issues**:
-- Verify you're on a FASSE node: `hostname` should show FASSE-specific naming
-- Test connectivity: `curl -I https://github.com` should return HTTP headers
-- For Git-specific issues: `git config --global http.proxy http://rcproxy.rc.fas.harvard.edu:3128`
-
-Then identify yourself (either cluster):
+Then identify yourself:
 
 ```bash
 git config --global user.name  "Your Name"
@@ -107,7 +71,7 @@ For reviewing and testing pull requests in the actual cluster environment:
 # Method 1: Using git (available by default)
 git fetch origin pull/142/head:pr-142
 git checkout pr-142
-salloc -p test -c 4 --mem=16G -t 2:00:00
+srun --pty -p interactive -c 4 --mem=16G -t 0-2:00 /bin/bash
 # ... run the PR's tests where they'd actually run ...
 
 # Method 2: Using gh CLI (if installed by user)
@@ -244,9 +208,7 @@ Beyond the transient-403 gotcha in
 [`claude-code-github-pat-setup.md`](claude-code-github-pat-setup.md#6-gotcha-a-transient-403-doesnt-necessarily-mean-bad-scopes),
 also check: the token hasn't expired in GitHub settings, and `git
 remote -v` doesn't show a stale/leaked token still embedded in the URL
-(see that file's `.git/config` gotcha). On FASSE, a 403/timeout can
-also just mean the proxy isn't configured — see proxy config above
-before assuming it's a token problem.
+(see that file's `.git/config` gotcha).
 
 For SSH-specific troubleshooting (human interactive use only — not
 applicable to Claude Code sessions), see the "Alternatives" section of
@@ -256,12 +218,11 @@ applicable to Claude Code sessions), see the "Alternatives" section of
 
 ### Repository storage recommendations
 
-- **Home directory (`~/`)**: Best for personal repositories and small projects — avoids lab quota pressure and provides fast metadata operations
-- **Lab storage (`/n/holylabs/<lab_group>/`)**: Use for shared research repositories that need lab-wide access and long-term retention
-- **Netscratch (`/n/netscratch/<lab_group>/`)**: Only for temporary development work — remember the 90-day purge policy
+- **Home directory (`/home/$USER`)**: personal repositories and small projects — keep data and environments out of it
+- **Lab storage (`/n/groups/<lab_group>/`)**: shared research repositories that need lab-wide access and long-term retention
+- **Scratch (`/n/scratch/users/<first letter>/$USER/`)**: only for temporary development work — not backed up, purged after a period of no access
 
-Avoid a lab's legacy/large paid-storage mount for an active clone if it
-shows the rename issue below — see
+Avoid any mount that shows the rename issue below for an active clone — see
 [the `.git/config` rename gotcha](claude-code-github-pat-setup.md#5-gotcha-git-remote-set-url-can-fail-with-device-or-resource-busy).
 
 ### Performance considerations
@@ -270,17 +231,14 @@ shows the rename issue below — see
   - Moving to home directory for better performance
   - Using local or faster storage tiers for active development
   - Caching hook dependencies locally
-- **Large repository operations**: use a compute node (`salloc -p test -t 2:00:00`) rather than a login node; consider `git clone --depth 1` for large histories, then `git fetch --unshallow` later if full history turns out to be needed.
+- **Large repository operations**: use a compute node (`srun --pty -p interactive -t 0-2:00 ... /bin/bash`) rather than a login node; on large repos prefer `git status -uno`; consider `git clone --depth 1` for large histories, then `git fetch --unshallow` later if full history turns out to be needed.
 
-### Login node resource limits
+### Login node limits
 
-Login nodes are shared resources with strict limits:
-- **1 core, 8GB memory maximum per session**
-- **5 sessions maximum per user**  
-- **No intensive Git operations** — use `salloc` for large repository operations (cloning large repos, extensive history operations)
+Login nodes are shared: no intensive Git operations there (cloning large
+repos, extensive history operations) — use an interactive Slurm session.
+For O2's current per-user login-node limits, see O2's docs via llms.txt.
 
 ### Useful tools and resources
 
 - **`gh repo clone <repo>`** (*requires installing gh CLI*): Provides same functionality as `git clone` plus sets up remote correctly for subsequent `gh` commands
-- **FASRC User_Codes repository**: Community-contributed examples and workflows at https://github.com/fasrc/User_Codes
-- **On FASSE**: `gh` commands (if installed) require GitHub reachability — if `gh auth login` or other `gh` commands fail, configure the FASSE proxy before troubleshooting authentication

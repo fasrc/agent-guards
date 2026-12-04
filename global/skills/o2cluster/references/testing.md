@@ -32,7 +32,7 @@ duplicate entries or re-register hooks.
 The guardrails exist to stop dangerous actions, not to add prompts to
 routine ones. After deployment, confirm these produce **zero**
 permission prompts: `git status`, `git diff`, `git log`, `Read` on a
-path under `/n/holylabs/**`, `module avail`, `module --version`. Every
+path under `/n/groups/<your_lab>/**`, `module avail`, `module --version`. Every
 extra prompt here is user-visible friction and erodes trust in the tool
 — treat a regression in this category as higher priority than a missed
 `ask` on something genuinely risky.
