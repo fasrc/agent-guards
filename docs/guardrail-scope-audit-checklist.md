@@ -634,3 +634,47 @@ argument for duplicating them into `etc/claude-code/CLAUDE.md` — especially
 now that "a job ID is not a running job" (whose real value was deterring
 resubmission of a job wrongly believed stuck) no longer sits there. Decided
 user-tier-only for now; revisit.
+
+### 2026-12-14
+
+Trigger: user reports — Remote Control broken since managed-settings.json
+deployment, and Slurm-poll guidance reported as over-restricting a workflow
+manager (Snakemake) the agent had handed a run off to via `sbatch`. Closes
+the 2026-11-16 "flagged for the deployer to decide" Remote Control item.
+
+**Remote Control — `env`, _loosen_, decided.** Confirmed via current
+Anthropic docs: `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` disables
+feature-flag fetching, which Remote Control requires to register with and
+poll the Anthropic API; no other managed setting (permission denies,
+`disableBypassPermissionsMode`, `deniedMcpServers`) is involved. Removed
+from both `etc/claude-code/managed-settings.json` and `global/settings.json`
+(`managed ⊆ user` invariant). `DISABLE_TELEMETRY`/`DISABLE_ERROR_REPORTING`
+stay — Remote Control works with only those set. **This is a deliberate
+trade:** removing the var also re-enables auto-update, `/feedback`, release
+notes, and PR badge checks, not just Remote Control — accepted in exchange
+for Remote Control working, not a side effect that slipped through
+unnoticed.
+
+**Slurm poll cadence — `etc/claude-code/CLAUDE.md`, _tighten + scope_,
+decided.** Two independent changes, not one:
+1. **Cadence**: recommended cadence for the agent's own direct polling
+   tightened from 10 to 3 minutes. The 1-minute floor is unchanged and
+   still FASRC's own published cutoff. **The 3-minute figure is not yet on
+   the public `responsibilities/` page** — it reflects a direct conversation
+   with FASRC staff (2026-12-14); the user intends to update the public page
+   later. The file attributes 3 minutes to that conversation, explicitly
+   not to the page, so nothing misstates current published text. **Re-check
+   this entry once the page updates** — the citation should then move from
+   "staff conversation" to the page itself.
+2. **Scope**: the cadence rule (both the 3-minute recommendation and,
+   notably, *not* the 1-minute floor) binds only the agent's own direct tool
+   calls. A workflow manager (Snakemake, Nextflow, …) the agent has already
+   handed off to via `sbatch`, now polling Slurm on its own as an
+   independent process, is bound only by the 1-minute floor. This is not a
+   blanket exemption from FASRC's scheduler-respect policy for that
+   process — tuning its own check interval is a workflow-configuration
+   question outside this file's scope, not a loophole.
+
+Carrying forward the "accuracy can loosen a guardrail" lesson from
+2026-11-16: the 1-minute floor is still framed as a violation threshold, not
+a target, in both the agent-direct and handed-off-workflow cases.

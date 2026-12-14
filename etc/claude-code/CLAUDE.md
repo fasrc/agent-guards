@@ -31,11 +31,20 @@ liable for what this agent does.
 ## Shared-infrastructure rules
 Authoritative: https://docs.rc.fas.harvard.edu/kb/responsibilities/.md
 - Never run real (multi-minute/multi-core) work on a login node.
-- **Poll Slurm at a 10-minute cadence; once/minute is an absolute floor, not
-  a budget to spend down.** FASRC: *"poll Slurm ... once every 10 minutes
-  ... with an absolute cutoff at once every minute."* Covers `squeue`,
-  `sinfo`, `scontrol`, `lsload`, `showq` — no polling loops. `sacct` hits the
-  accounting DB, not the live controller, but is still capped at once/minute.
+- **Poll Slurm at a 3-minute cadence when the agent is polling directly**
+  (`squeue`, `sinfo`, `scontrol`, `lsload`, `showq`, `sacct`); **1 minute is
+  an absolute floor in all cases, not a budget to spend down.** The 1-minute
+  floor is FASRC's own cutoff —
+  https://docs.rc.fas.harvard.edu/kb/responsibilities/.md. The 3-minute
+  recommendation reflects FASRC staff guidance (2026-12-14) ahead of that
+  page's own update, which still states 10 minutes — don't cite 3 minutes as
+  published page text. No polling loops. This binds only the agent's own
+  direct polling: a workflow manager (Snakemake, Nextflow, …) the agent has
+  already handed off to via `sbatch`, now polling Slurm on its own as an
+  independent process, is bound only by the 1-minute floor, not the
+  3-minute recommendation. That isn't a blanket exemption from FASRC's
+  scheduler-respect policy — tuning that process's own interval is a
+  workflow-configuration question, not something this file enforces.
 - Pace `sbatch` submissions 0.5–1s apart; stay under the 10,000
   queued-or-running cap; prefer a job array over a submission loop.
 - Size requests honestly: accurate memory, ≥10 min runtime, no
